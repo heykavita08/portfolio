@@ -1,0 +1,468 @@
+---
+// The home page hero: Snake, in the spirit of the old Nokia "Snake Xenia" — a dot-matrix LCD screen
+// with a score in thin LCD digits (0/5 during the gate), a Skip link, a dotted wall, a thin wiggly
+// snake, "+" food and a round dotted bonus blob. Dark pixels on a green LCD, like the phone.
+//   Before you play, the snake waits, still, under the start message and an arrow-keys icon.
+//   Play: arrow keys or WASD (only while the hero is on screen), or swipe on a phone; tap/click or any
+//   arrow to start. Walls and your own tail end the game; the best score is kept in the browser.
+// The gate: on a first visit (html.snake-gate, set in the home page's head) the game fills the screen
+// and nothing else shows until the visitor scores 5 points (one per food). Then the site fades in with
+// the chrome Kavita wordmark (TiltMark) as the hero, and the pass is remembered in this browser
+// ('snake-entered'), so returning visitors go straight to the site.
+// The page's h1 ("Kavita Tewari") stays for screen readers and search; the canvas is decoration.
+---
+<div class="snake-hero" tabindex="0" aria-label="Snake game. Press an arrow key or tap to play.">
+  <h1 class="snake-name">Kavita Tewari</h1>
+  <canvas class="snake-canvas" aria-hidden="true"></canvas>
+  <button class="snake-skip" type="button">Skip</button>
+</div>
+
+<style>
+  .snake-hero {
+    position: relative;
+    width: 100%;
+    height: clamp(400px, 46vw, 600px);
+    margin-top: 8px;
+    touch-action: pan-y;
+    cursor: pointer;
+    outline: none;
+  }
+  .snake-hero.playing { touch-action: none; }
+  .snake-hero:focus-visible { box-shadow: 0 0 0 2px var(--ink); border-radius: 4px; }
+  .snake-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Once the gate is passed, the chrome wordmark is the hero and the game goes away. */
+  :global(html:not(.snake-gate)) .snake-hero { display: none; }
+  /* The reveal: the site fades in. */
+  :global(html.snake-revealed body) { animation: snake-reveal 0.9s ease both; }
+  @keyframes snake-reveal { from { opacity: 0; } to { opacity: 1; } }
+  /* The gate: only the game, full screen. */
+  :global(html.snake-gate), :global(html.snake-gate body) { overflow: hidden; }
+  :global(html.snake-gate body > :not(main)),
+  :global(html.snake-gate main.home > :not(.snake-hero)) { display: none !important; }
+  :global(html.snake-gate) .snake-hero {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    height: auto;
+    margin: 0;
+    touch-action: none;
+  }
+  /* Skip the gate: small and underlined, top right, in line with the score row. */
+  .snake-skip {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    padding: 6px;
+    margin: -6px;
+    border: 0;
+    background: none;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: #1d2a0a;
+    cursor: pointer;
+  }
+  .snake-skip:hover { text-decoration-thickness: 2px; }
+  .snake-skip:focus-visible { outline: 2px solid #1d2a0a; outline-offset: 2px; }
+  .snake-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  const box = document.querySelector<HTMLElement>('.snake-hero');
+  const canvas = box?.querySelector<HTMLCanvasElement>('.snake-canvas');
+  const skip = box?.querySelector<HTMLButtonElement>('.snake-skip');
+  const ctx = canvas?.getContext('2d');
+  if (box && canvas && ctx) {
+    const store = {
+      get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+      set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+    };
+
+    // ---------- Colours: dark pixels on a green Nokia LCD ----------
+    const LCD = '#97cf00';
+    const ON = '#1d2a0a';
+
+    // ---------- A 5×7 pixel font (clear capitals, like a phone's) ----------
+    const FONT: Record<string, string> = {
+      A: '01110100011000111111100011000110001', B: '11110100011000111110100011000111110', C: '01110100011000010000100001000101110', D: '11110100011000110001100011000111110',
+      E: '11111100001000011110100001000011111', F: '11111100001000011110100001000010000', G: '01110100011000010111100011000101111', H: '10001100011000111111100011000110001',
+      I: '01110001000010000100001000010001110', J: '00111000100001000010000101001001100', K: '10001100101010011000101001001010001', L: '10000100001000010000100001000011111',
+      M: '10001110111010110101100011000110001', N: '10001100011100110101100111000110001', O: '01110100011000110001100011000101110', P: '11110100011000111110100001000010000',
+      Q: '01110100011000110001101011001001101', R: '11110100011000111110101001001010001', S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100',
+      U: '10001100011000110001100011000101110', V: '10001100011000110001100010101000100', W: '10001100011000110101101011010101010', X: '10001100010101000100010101000110001',
+      Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111', '0': '01110100011001110101110011000101110', '1': '00100011000010000100001000010001110',
+      '2': '01110100010000100010001000100011111', '3': '11111000100010000010000011000101110', '4': '00010001100101010010111110001000010', '5': '11111100001111000001000011000101110',
+      '6': '00110010001000011110100011000101110', '7': '11111000010001000100010000100001000', '8': '01110100011000101110100011000101110', '9': '01110100011000101111000010001001100',
+      ':': '00000011000110000000011000110000000', '?': '01110100010000100010001000000000100', "'": '00100001000100000000000000000000000', ' ': '00000000000000000000000000000000000',
+    };
+
+    // ---------- Layout ----------
+    const root = document.documentElement;
+    const gated = () => root.classList.contains('snake-gate');
+    const GOAL = 5;                             // points to enter
+    let W = 0, H = 0, dpr = 1, P = 3, m = 0;          // P: one LCD pixel in CSS px
+    let COLS = 30, ROWS = 18;                   // board size in cells (a cell is 4×4 LCD pixels)
+    let bx = 0, by = 0;                         // board origin
+    function resize() {
+      W = box!.clientWidth;
+      H = box!.clientHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas!.width = Math.round(W * dpr);
+      canvas!.height = Math.round(H * dpr);
+      P = W < 600 ? 3 : W > 1100 && gated() ? 5 : 4;
+      const cell = P * 4;
+      m = gated() ? P * 5 : 0;                   // full screen gets a margin all round
+      const top = P * 16 + m;                    // room for the score row
+      COLS = Math.max(14, Math.floor((W - P * 6 - m * 2) / cell));
+      ROWS = Math.max(10, Math.floor((H - top - P * 6 - m) / cell));
+      bx = Math.round((W - COLS * cell) / 2);
+      by = Math.round(top + (H - top - ROWS * cell) / 2);
+      // Skip sits at the right end of the score row.
+      if (skip) {
+        skip.style.right = `${W - (bx + COLS * cell + 2 * P)}px`;
+        skip.style.top = `${P * 7.5 + m - skip.offsetHeight / 2}px`;
+      }
+      if (state === 'start') reset(true);
+    }
+
+    // ---------- Drawing helpers (everything is LCD pixels) ----------
+    const px = (x: number, y: number) => ctx!.fillRect(x, y, P - 0.6, P - 0.6);
+    function text(str: string, x: number, y: number, scale = 1) {
+      for (const ch of str.toUpperCase()) {
+        const g = FONT[ch] ?? FONT[' '];
+        for (let i = 0; i < 35; i++) if (g[i] === '1') {
+          const cx = i % 5, cy = Math.floor(i / 5);
+          for (let a = 0; a < scale; a++) for (let b = 0; b < scale; b++) px(x + (cx * scale + a) * P, y + (cy * scale + b) * P);
+        }
+        x += 6 * scale * P;
+      }
+    }
+    const textWidth = (str: string, scale = 1) => str.length * 6 * scale * P - scale * P;
+    function sprite(rows: string[], cx: number, cy: number) {
+      const x0 = bx + cx * 4 * P, y0 = by + cy * 4 * P;
+      rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '1') px(x0 + i * P, y0 + j * P); });
+    }
+    // Score digits: thin seven-segment LCD numerals, 5 pixels wide and 9 tall.
+    const SEG: Record<string, string> = {
+      '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',
+      '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
+    };
+    function digits(str: string, x: number, y: number) {
+      for (const ch of str) {
+        if (ch === '/') {   // a thin diagonal, same height as the digits
+          for (let k = 0; k <= 8; k++) px(x + Math.round(4 - k / 2) * P, y + k * P);
+          x += 7 * P;
+          continue;
+        }
+        const s = SEG[ch] ?? '';
+        for (let i = 1; i <= 3; i++) {
+          if (s.includes('a')) px(x + i * P, y);
+          if (s.includes('g')) px(x + i * P, y + 4 * P);
+          if (s.includes('d')) px(x + i * P, y + 8 * P);
+          if (s.includes('f')) px(x, y + i * P);
+          if (s.includes('b')) px(x + 4 * P, y + i * P);
+          if (s.includes('e')) px(x, y + (4 + i) * P);
+          if (s.includes('c')) px(x + 4 * P, y + (4 + i) * P);
+        }
+        x += 7 * P;
+      }
+    }
+    // A thin two-pixel snake. Straight segments step up and down by one pixel from cell to cell, so the
+    // body reads as a wiggly rope; corners are a small rounded knot that joins either step.
+    const H0 = ['0000', '1111', '1111', '0000'], H1 = ['0000', '0000', '1111', '1111'];
+    const V0 = ['0110', '0110', '0110', '0110'], V1 = ['0011', '0011', '0011', '0011'];
+    const KNOT = ['0110', '1111', '1111', '0110'];
+    const rotCW = (s: string[]) => s.map((_, r) => s.map((row) => row[r]).reverse().join(''));
+    const HEAD: Record<string, string[]> = { R: ['0110', '1101', '1111', '0110'] };   // the gap is the eye
+    HEAD.D = rotCW(HEAD.R); HEAD.L = rotCW(HEAD.D); HEAD.U = rotCW(HEAD.L);
+    const FOOD = ['0000', '0100', '1110', '0100'];
+    // The arrow-keys icon: four outlined keys (up on top; left, down, right below), each with an arrow.
+    const KEY = 13, KGAP = 2, KEYS_W = KEY * 3 + KGAP * 2, KEYS_H = KEY * 2 + KGAP;
+    const ARROW_U = ['0001000', '0011100', '0111110', '1111111', '0011100', '0011100', '0011100'];
+    const ARROW_R = rotCW(ARROW_U), ARROW_D = rotCW(ARROW_R), ARROW_L = rotCW(ARROW_D);
+    function keys(x: number, y: number) {
+      const key = (kx: number, ky: number, arrow: string[]) => {
+        for (let i = 1; i < KEY - 1; i++) {
+          px(kx + i * P, ky); px(kx + i * P, ky + (KEY - 1) * P);
+          px(kx, ky + i * P); px(kx + (KEY - 1) * P, ky + i * P);
+        }
+        arrow.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === '1') px(kx + (3 + i) * P, ky + (3 + j) * P); });
+      };
+      const st = (KEY + KGAP) * P;
+      key(x + st, y, ARROW_U);
+      key(x, y + st, ARROW_L); key(x + st, y + st, ARROW_D); key(x + 2 * st, y + st, ARROW_R);
+    }
+    // The bonus: a round blob of dots across 2×2 cells.
+    const BONUS = Array.from({ length: 8 }, (_, j) => Array.from({ length: 8 }, (_, i) =>
+      Math.hypot(i - 3.5, j - 3.5) < 3.9 && (i + j) % 2 === 0 ? '1' : '0').join(''));
+    function segment(i: number) {
+      const s = snake[i], a = snake[i - 1], b = snake[i + 1];
+      const odd = (s.x + s.y) % 2 === 1;
+      if (a.y === s.y && (!b || b.y === s.y)) return odd ? H1 : H0;
+      if (a.x === s.x && (!b || b.x === s.x)) return odd ? V1 : V0;
+      return KNOT;
+    }
+
+    // ---------- Sound: short square-wave beeps, like the phone ----------
+    // The audio context starts on the first key or tap (browsers allow sound only after one).
+    let ac: AudioContext | null = null;
+    function beep(freq: number, dur: number, when = 0, vol = 0.05) {
+      try {
+        ac ??= new AudioContext();
+        if (ac.state === 'suspended') ac.resume();
+        const t = ac.currentTime + when;
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'square';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g).connect(ac.destination);
+        o.start(t);
+        o.stop(t + dur + 0.02);
+      } catch { /* no audio */ }
+    }
+    const sfx = {
+      start: () => { beep(660, 0.06); beep(880, 0.08, 0.07); },
+      eat: () => beep(1320, 0.05),
+      appear: () => { beep(520, 0.06); beep(520, 0.06, 0.09); },
+      bonus: () => [988, 1319, 1760].forEach((f, i) => beep(f, 0.06, i * 0.06)),
+      over: () => [523, 392, 330, 262].forEach((f, i) => beep(f, 0.14, i * 0.13)),
+      win: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, i === 3 ? 0.3 : 0.11, i * 0.11)),
+    };
+
+    // ---------- Game state ----------
+    type Pt = { x: number; y: number };
+    let state: 'start' | 'play' | 'over' | 'in' = 'start';
+    let snake: Pt[] = [];
+    let dir: Pt = { x: 1, y: 0 };
+    let queue: Pt[] = [];
+    let food: Pt = { x: 0, y: 0 };
+    let bonus: Pt | null = null;
+    let bonusLeft = 0;
+    let eaten = 0;
+    let score = 0;
+    let best = Number(store.get('snake-best') || 0);
+    let tickMs = 120;
+    let blink = 0;
+
+    const free = () => {
+      for (let tries = 0; tries < 500; tries++) {
+        const p = { x: 1 + Math.floor(Math.random() * (COLS - 2)), y: 1 + Math.floor(Math.random() * (ROWS - 2)) };
+        if (!snake.some((s) => s.x === p.x && s.y === p.y) && !(bonus && Math.abs(bonus.x - p.x) < 2 && Math.abs(bonus.y - p.y) < 2)) return p;
+      }
+      return { x: 1, y: 1 };
+    };
+    function reset(keepState = false) {
+      const cy = Math.floor(ROWS * 0.75);
+      snake = Array.from({ length: 8 }, (_, i) => ({ x: Math.floor(COLS / 3) - i, y: cy }));   // below the message
+      dir = { x: 1, y: 0 };
+      queue = [];
+      bonus = null;
+      bonusLeft = 0;
+      eaten = 0;
+      score = 0;
+      tickMs = 120;
+      food = free();
+      if (!keepState) state = 'play';
+    }
+
+    function step() {
+      if (queue.length) dir = queue.shift()!;
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+      const hitWall = head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS;
+      const hitSelf = snake.slice(0, -1).some((s) => s.x === head.x && s.y === head.y);
+      if (hitWall || hitSelf) {
+        state = 'over';
+        sfx.over();
+        blink = 0;
+        if (score > best) { best = score; store.set('snake-best', String(best)); }
+        box!.classList.remove('playing');
+        return;
+      }
+      snake.unshift(head);
+      let grow = false;
+      if (head.x === food.x && head.y === food.y) {
+        grow = true;
+        eaten++;
+        sfx.eat();
+        if (state === 'play') score += 1;
+        food = free();
+        if (eaten % 5 === 0 && !bonus) {
+          // A bonus creature, worth more the sooner you catch it.
+          const p = free();
+          bonus = { x: Math.min(COLS - 2, p.x), y: Math.min(ROWS - 2, p.y) };
+          bonusLeft = 40;
+          sfx.appear();
+        }
+        if (state === 'play') tickMs = Math.max(70, tickMs - 1.5);
+      }
+      if (bonus && head.x >= bonus.x && head.x <= bonus.x + 1 && head.y >= bonus.y && head.y <= bonus.y + 1) {
+        if (state === 'play') score += 1 + Math.ceil(bonusLeft / 10);
+        bonus = null;
+        sfx.bonus();
+        grow = true;
+      }
+      if (bonus && --bonusLeft <= 0) bonus = null;
+      if (!grow) snake.pop();
+      if (state === 'play' && gated() && score >= GOAL) { state = 'in'; blink = 0; sfx.win(); }
+    }
+
+    // Passed the gate: a short "you're in", then the site appears with the chrome wordmark.
+    function enter() {
+      store.set('snake-entered', '1');
+      if (score > best) { best = score; store.set('snake-best', String(best)); }
+      root.classList.remove('snake-gate');
+      root.classList.add('snake-revealed');
+      box!.classList.remove('playing');
+      state = 'start';
+      window.scrollTo(0, 0);
+      resize();
+      reset(true);
+    }
+
+    function draw(now: number) {
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx!.clearRect(0, 0, W, H);
+      // The green LCD.
+      ctx!.fillStyle = LCD;
+      ctx!.beginPath();
+      ctx!.roundRect(0, 0, W, H, gated() ? 0 : 4);
+      ctx!.fill();
+      ctx!.fillStyle = ON;
+      const x1 = bx - 2 * P, y1 = by - 2 * P, x2 = bx + COLS * 4 * P + P, y2 = by + ROWS * 4 * P + P;
+      // Score: six thin digits, top left.
+      // During the gate it tracks progress (0/5); otherwise the usual six-digit score.
+      digits(gated() ? `${Math.min(score, GOAL)}/${GOAL}` : String(score).padStart(6, '0'), x1, P * 3 + m);
+      // Thin dotted wall.
+      for (let x = x1; x <= x2; x += 2 * P) { px(x, y1); px(x, y2); }
+      for (let y = y1; y <= y2; y += 2 * P) { px(x1, y); px(x2, y); }
+      px(x2, y1); px(x2, y2); px(x1, y2);
+      // Food, bonus, snake.
+      sprite(FOOD, food.x, food.y);
+      if (bonus && (bonusLeft > 10 || Math.floor(now / 150) % 2)) sprite(BONUS, bonus.x, bonus.y);
+      const showSnake = state !== 'over' || Math.floor(blink / 3) % 2 === 0 || blink > 18;
+      if (showSnake) {
+        snake.forEach((s, i) => {
+          if (i === 0) {
+            const k = dir.x === 1 ? 'R' : dir.x === -1 ? 'L' : dir.y === 1 ? 'D' : 'U';
+            sprite(HEAD[k], s.x, s.y);
+          } else sprite(segment(i), s.x, s.y);
+        });
+      }
+      // Messages.
+      const cx = bx + (COLS * 4 * P) / 2, cy = by + (ROWS * 4 * P) / 2;
+      // Lines of text, centred; 'KEYS' draws the arrow-keys icon.
+      const say = (raw: string[]) => {
+        // Wrap any line wider than the board (phones).
+        const room = COLS * 4 * P - 8 * P, lines: string[] = [];
+        for (const l of raw) {
+          if (l === 'KEYS' || textWidth(l) <= room) { lines.push(l); continue; }
+          let cur = '';
+          for (const w of l.split(' ')) {
+            const next = cur ? `${cur} ${w}` : w;
+            if (cur && textWidth(next) > room) { lines.push(cur); cur = w; } else cur = next;
+          }
+          if (cur) lines.push(cur);
+        }
+        const lh = 12 * P, ih = (KEYS_H + 8) * P;
+        const hOf = (l: string) => (l === 'KEYS' ? ih : lh);
+        let y = cy - lines.reduce((t, l) => t + hOf(l), 0) / 2;
+        for (const l of lines) {
+          const w = l === 'KEYS' ? KEYS_W * P : textWidth(l);
+          const h = l === 'KEYS' ? KEYS_H * P : 7 * P;
+          const y0 = l === 'KEYS' ? y + 3 * P : y;
+          ctx!.fillStyle = LCD;
+          ctx!.fillRect(cx - w / 2 - 2 * P, y0 - 2 * P, w + 4 * P, h + 4 * P);
+          ctx!.fillStyle = ON;
+          if (l === 'KEYS') keys(cx - w / 2, y0); else text(l, cx - w / 2, y0);
+          y += hOf(l);
+        }
+      };
+      const touch = matchMedia('(pointer: coarse)').matches;
+      const go = touch ? 'TAP TO PLAY' : 'PRESS AN ARROW KEY';
+      if (state === 'start') {
+        say(touch
+          ? [`CAN YOU SCORE ${GOAL} POINTS TO ENTER?`, 'KEYS', 'TAP TO START', 'SWIPE TO TURN']
+          : [`CAN YOU SCORE ${GOAL} POINTS TO ENTER?`, 'KEYS', 'ARROW KEY TO START']);
+      } else if (state === 'over' && blink > 18) {
+        say(gated()
+          ? ['GAME OVER', `SCORE ${score} OF ${GOAL}`, touch ? 'TAP TO TRY AGAIN' : 'PRESS AN ARROW KEY']
+          : ['GAME OVER', `SCORE ${score}`, `BEST ${best}`, touch ? 'TAP TO PLAY AGAIN' : 'PRESS AN ARROW KEY']);
+      } else if (state === 'in') {
+        say(["YOU'RE IN"]);
+      }
+    }
+
+    // ---------- Loop ----------
+    let raf = 0, visible = true, last = 0, acc = 0;
+    const frame = (now: number) => {
+      raf = 0;
+      const dt = last ? Math.min(250, now - last) : 0;
+      last = now;
+      if (state === 'play') {
+        acc += dt;
+        while (acc >= tickMs) { acc -= tickMs; step(); }
+      } else if (state === 'over') blink++;
+      else if (state === 'in' && ++blink > 70) enter();
+      draw(now);
+      if (visible && !document.hidden) raf = requestAnimationFrame(frame);
+    };
+    const run = () => { if (!raf && visible && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
+
+    // ---------- Input ----------
+    const DIRS: Record<string, Pt> = {
+      ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 },
+      w: { x: 0, y: -1 }, s: { x: 0, y: 1 }, a: { x: -1, y: 0 }, d: { x: 1, y: 0 },
+    };
+    const start = () => { reset(); box!.classList.add('playing'); acc = 0; sfx.start(); run(); };
+    function turn(d: Pt) {
+      if (state === 'in') return;
+      if (state !== 'play') { start(); if (!(d.x === -1)) queue.push(d); return; }
+      const lastDir = queue.length ? queue[queue.length - 1] : dir;
+      if (d.x === -lastDir.x && d.y === -lastDir.y) return;
+      if (d.x === lastDir.x && d.y === lastDir.y) return;
+      if (queue.length < 3) queue.push(d);
+    }
+    let inView = false;
+    new IntersectionObserver(([e]) => { inView = e.intersectionRatio > 0.5; visible = e.isIntersecting; if (visible) run(); }, { threshold: [0, 0.5, 1] }).observe(box);
+    window.addEventListener('keydown', (e) => {
+      const d = DIRS[e.key] ?? DIRS[e.key.toLowerCase()];
+      if (!d || !inView) return;
+      if (e.target instanceof HTMLElement && (e.target.isContentEditable || /input|textarea|select/i.test(e.target.tagName))) return;
+      e.preventDefault();
+      turn(d);
+    });
+    box.addEventListener('click', (e) => {
+      if (skip && skip.contains(e.target as Node)) return;
+      if (state !== 'play' && state !== 'in') start();
+    });
+    skip?.addEventListener('click', () => enter());
+    let tx = 0, ty = 0, tracking = false;
+    box.addEventListener('touchstart', (e) => { tracking = true; tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    box.addEventListener('touchmove', (e) => {
+      if (!tracking || state !== 'play') return;
+      const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty;
+      if (Math.hypot(dx, dy) < 24) return;
+      turn(Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) });
+      tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+    }, { passive: true });
+    box.addEventListener('touchend', () => { tracking = false; });
+    document.addEventListener('visibilitychange', run);
+
+    reset(true);
+    new ResizeObserver(() => { resize(); draw(performance.now()); }).observe(box);
+    resize();
+    run();
+  }
+</script>

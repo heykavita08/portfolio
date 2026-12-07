@@ -27,6 +27,7 @@ const clarity = `(function(c,l,a,r,i,t,y){
     <title>{title}</title>
     <Motion />
     {import.meta.env.PROD && <script is:inline set:html={clarity} />}
+    <slot name="head" />
   </head>
   <body>
     <slot />

@@ -7,6 +7,7 @@
 import Base from '../layouts/Base.astro';
 import WorkCard from '../components/home/WorkCard.astro';
 import DeckDialog from '../components/home/DeckDialog.astro';
+import SnakeHero from '../components/home/SnakeHero.astro';
 import TiltMark from '../components/home/TiltMark.astro';
 import HomeNav from '../components/home/HomeNav.astro';
 import { arsenal } from '../data/arsenal';
@@ -76,10 +77,17 @@ const timeline = [
 ---
 <Base title="Kavita Tewari — Product Designer" description="Kavita Tewari, product designer: apps, websites, tablets and appliance screens.">
   <!-- Background+HorizontalBorder (633:9202) -->
+  <!-- The Snake gate: until a visitor scores 5 points, the page shows only the game (see SnakeHero).
+       Set before first paint so the site never flashes; skipped once passed, and without JavaScript. -->
+  <script is:inline slot="head">
+    try { if (localStorage.getItem('snake-entered') !== '1') document.documentElement.classList.add('snake-gate'); } catch (e) {}
+  </script>
   <HomeNav href="/about" label="Let’s talk" />
 
   <main class="home" id="top">
-    <!-- Card / Front (633:9216): embossed wordmark -->
+    <!-- Hero: the Snake gate on a first visit; once passed (or without JavaScript), the chrome Kavita
+         wordmark. SnakeHero's CSS shows one or the other. (Other tries kept: DragonHero, BannerHero.) -->
+    <SnakeHero />
     <TiltMark />
 
     <!-- Intro (633:8860) -->
