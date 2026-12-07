@@ -317,7 +317,31 @@ const flows = [
         <p class="stat-note">Rating from 150 customers on the live site</p>
       </div>
     </div>
-    <Figure src={outcomeTweets} alt="Posts from customers praising JB Air's product, R&D and branding" width={704} height={133} zoom />
+    <!-- Sales from JB (Vishnu, Dec 2026); site data from Microsoft Clarity, last 300 days.
+         TODO(Kavita): confirm the 460 orders cover the same period as Clarity, so 3.6% holds. -->
+    <div class="stats stats-sales mt-24" data-stagger>
+      <div class="stat">
+        <p class="stat-value">460</p>
+        <p class="stat-note">Orders across both models</p>
+      </div>
+      <div class="stat">
+        <p class="stat-value">₹36.7L</p>
+        <p class="stat-note">In sales, at a ₹7,990 average order</p>
+      </div>
+      <div class="stat">
+        <p class="stat-value">~3.6%</p>
+        <p class="stat-note">Of 12.8K visitors placed an order</p>
+      </div>
+    </div>
+    <p class="mini-label mt-48">What the site data showed</p>
+    <ul class="site-data mt-16" data-stagger>
+      <li><span class="sd-value">82/100</span><span class="sd-note">Speed score, with page load (1.9s) and layout stability rated good</span></li>
+      <li><span class="sd-value">0.24%</span><span class="sd-note">Of visits had rage clicks, so people weren’t fighting the site</span></li>
+      <li><span class="sd-value">36%</span><span class="sd-note">Of visits came from returning visitors, coming back before buying</span></li>
+      <li><span class="sd-value">1,335</span><span class="sd-note">Visits sent by JB Labs, the trust page that replaced About</span></li>
+      <li><span class="sd-value">56%</span><span class="sd-note">Of visits were on phones, which is why responsive mattered</span></li>
+    </ul>
+    <Figure class="mt-40" src={outcomeTweets} alt="Posts from customers praising JB Air's product, R&D and branding" width={704} height={133} zoom />
   </section>
 
   <!-- Reflection (334:4830) -->
@@ -394,6 +418,10 @@ const flows = [
   .stat > * { max-width: 210px; }
   .stat-value { font-family: var(--font-serif); font-size: 36px; line-height: 40px; letter-spacing: -0.72px; color: var(--ink); }
   .stat-note { font-size: 13px; line-height: 18px; color: var(--muted); }
+  .site-data { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin: 0; padding: 0; list-style: none; }
+  .site-data li { display: flex; align-items: baseline; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .sd-value { flex: 0 0 72px; font-family: var(--font-serif); font-size: 21px; line-height: 26px; letter-spacing: -0.3px; color: var(--ink); }
+  .sd-note { font-size: 13px; line-height: 19px; color: var(--muted); }
 
   .reflections { display: flex; flex-direction: column; gap: 48px; margin-top: 32px; }
 
@@ -420,6 +448,7 @@ const flows = [
 
     .features { flex-direction: column; gap: 20px; }
     .stats { flex-direction: column; gap: 8px; margin-bottom: 20px; }
+    .site-data { grid-template-columns: 1fr; }
     .stat > * { max-width: none; }
   }
 </style>
