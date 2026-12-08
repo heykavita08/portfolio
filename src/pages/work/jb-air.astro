@@ -55,7 +55,7 @@ const sections = [
 
 const meta = [
   { label: 'Role', value: ['Design Lead', 'Device HMI + launch site'] },
-  { label: 'Scope', value: ['Device screen', 'Website App, Responsive'] },
+  { label: 'Scope', value: ['Device screen', 'Website and app, responsive'] },
   { label: 'Team', value: ['Lead + 2 designers', 'Brand, 3D and motion teams'] },
   { label: 'Outcome', value: ['Shipped', 'Early batches sold out'], nowrap: true },
 ];
@@ -80,8 +80,8 @@ const pairs = [
     img: device2, h: 330, alt: 'Graphic OLED with a large 270 AQI reading, fan icons and AUTO R1',
   },
   {
-    title: 'Adding some more plaful screen t make it feel human',
-    body: 'Testing on real hardware showed the AQI number got lost from across a room, so I rebuilt the layout around it.',
+    title: 'Playful screens that feel human',
+    body: 'Beyond the numbers, the screen talks in plain words: “Feels like Tokyo”, “Air quality is improving”, “Keep your windows closed”.',
     img: device3, h: 552, alt: 'OLED screens: Feels like Tokyo, 120 air quality is improving, Keep your windows closed', tight: true,
   },
 ];
@@ -93,7 +93,7 @@ const features = [
 ];
 
 const flows = [
-  { poster: flow1, src: '/videos/jb/flow-setup.mp4', title: 'Customisation & Setup', body: 'The opening animation plays while the app finds the purifier.' },
+  { poster: flow1, src: '/videos/jb/flow-setup.mp4', title: 'Customisation & setup', body: 'The opening animation plays while the app finds the purifier.' },
   { poster: flow2, src: '/videos/jb/flow-rooms.mp4', title: 'Every room, one app', body: 'Add each purifier to its room and switch them on from one place.' },
   { poster: flow3, src: '/videos/jb/flow-closer.mp4', title: 'A closer look at the air', body: 'The overview shows each room’s AQI in detail, with a graph over time.' },
 ];
@@ -227,8 +227,8 @@ const flows = [
     <p class="t-body mt-8">Price, discount, delivery by pincode and after-sales support sit right beside the product, so the decision happens on one screen.</p>
     <Figure class="mt-24" src={webProduct} alt="JB Air 400 product page with price, discount, pincode delivery check and after-sales support" width={704} height={460} zoom />
 
-    <h3 class="t-sub mt-64">Checkout Page</h3>
-    <p class="t-body mt-8">We added real photos than 3d renders on the checkout to help people visualise how it’ll actually look in a real setting</p>
+    <h3 class="t-sub mt-64">Checkout page</h3>
+    <p class="t-body mt-8">We used real photos instead of 3D renders at checkout, so people could picture how it would look in a real room.</p>
     <VideoSlot class="mt-24" poster={webCheckout} alt="Checkout: Place your order, next to a real photo of the purifier in an office" src="/videos/jb/checkout.mp4" width={704} height={460} rect={{ x: 35.0, y: 52.0, w: 617, h: 387 }} clip={laptopBezel} />
 
     <h3 class="t-sub mt-64">Order placed</h3>
@@ -274,7 +274,7 @@ const flows = [
     <SectionHead
       label="Moving fast"
       title="AI for the pages that only needed to exist."
-      lead="With a fixed launch date, we used Claude Design+ MCP to prototype supporting pages quickly. They are not our best work, but they went live in time for SEO and the basics, and freed the team for the pages that sell."
+      lead="With a fixed launch date, we used Claude Design and MCP to prototype supporting pages quickly. They are not our best work, but they went live in time for SEO and the basics, and freed the team for the pages that sell."
     />
     <VideoSlot class="mt-24" poster={movingFast} alt="A supporting page being generated" src="/videos/jb/moving-fast.mp4" width={704} height={460} rect={{ x: -4.853, y: 8.672, w: 713.709, h: 442.112 }} clip={browserScreen} />
   </section>

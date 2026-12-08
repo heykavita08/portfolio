@@ -108,10 +108,10 @@ const shapes = [
 ];
 
 const messages = [
-  ['User notification', 'While a cycle runs', 'No, dismissable', 'Food science'],
+  ['User notification', 'While a cycle runs', 'No, dismissible', 'Food science'],
   ['User instruction', 'During a guided recipe', 'Yes, act at the cooktop', 'Food science'],
   ['Cooking tips', 'While you program, before you start', 'No', 'Food science'],
-  ['In-step tips', 'While the cycle runs', 'No, dismissable', 'Food science, placed by me'],
+  ['In-step tips', 'While the cycle runs', 'No, dismissible', 'Food science, placed by me'],
 ];
 
 const flows = [
@@ -270,7 +270,7 @@ const metrics = [
         ))}
       </tbody>
     </table>
-    <p class="lead24 mt-48"><span class="soft">I looked at what the cooktop actually does for each dish. Does it set a power level or a temperature? Does it preheat first? Does it stop on its own? Sorted that way, every recipe fell into one of seven shapes</span>. For future I had to create templates in which a new recipe will fit the category without creating a new flow all together.</p>
+    <p class="lead24 mt-48"><span class="soft">I looked at what the cooktop actually does for each dish. Does it set a power level or a temperature? Does it preheat first? Does it stop on its own? Sorted that way, every recipe fell into one of seven shapes.</span> So I turned each shape into a template: a new recipe slots into an existing one, without a new flow.</p>
     <!-- Slot 406:9200 — the board recording (1.30.06) isn't in the project yet, so its Figma frame shows. -->
     <Figure class="mt-32" src={recipesBoard} alt="My categorisation board, every recipe sorted into one of seven shapes" width={704} height={396} zoom />
     <p class="cap mt-12">My categorisation board, with every recipe sorted into a shape.</p>
@@ -298,15 +298,15 @@ const metrics = [
         ))}
       </tbody>
     </table>
-    <p class="lead24 mt-48">So I paused the design for a while, talked to both teams.</p>
-    <p class="t-body mt-8">And wrote down every type of message: when it shows up, whether it stops you, and who writes it. Four types, one name each. It felt slow at the time. It was far cheaper than a release built on a misunderstanding.</p>
+    <p class="lead24 mt-48">So I paused the design for a while and talked to both teams.</p>
+    <p class="t-body mt-8">Then I wrote down every type of message: when it shows up, whether it stops you, and who writes it. Four types, one name each. It felt slow at the time. It was far cheaper than a release built on a misunderstanding.</p>
     <Figure class="mt-24" src={wordsGlossary} alt="A flow marked up with the four message types, next to the glossary page from the spec" width={704} height={362} zoom />
     <p class="cap mt-12">A flow marked up with the four message types, next to the glossary page from the spec.</p>
     <h3 class="h3 mt-48">Each name has one place in the app.</h3>
     <div class="gallery g32 mt-20" data-stagger>
       <Shot variant="above" size={213} src={kTipsprog} alt="Cooking tips shown while programming a cycle" label="COOKING TIPS" text="While you program, before you start." />
       <Shot variant="above" size={213} src={kQuick} alt="Quick tips inside the technique list, by power level" label="QUICK TIPS" text="Inside the technique list, by power level." screen={{ h: 422 }} crop={{ w: 102.69, h: 102.17, l: -0.03, t: 0 }} />
-      <Shot variant="above" size={213} src={kTipsrun} alt="An in-step tip shown while the zone cooks" label="IN-STEP TIPS" text="While it cooks, dismissable." />
+      <Shot variant="above" size={213} src={kTipsrun} alt="An in-step tip shown while the zone cooks" label="IN-STEP TIPS" text="While it cooks, dismissible." />
     </div>
   </section>
 
@@ -472,7 +472,7 @@ const metrics = [
       <Shot variant="label" size={200} src={wp560} alt="North America: the hob drawn as it really looks" label="NAR · THE DRAWN HOB" />
       <Shot variant="label" size={200} src={emeaHome4} alt="Europe: the hob as a grid of zones" label="EMEA · A GRID OF ZONES" />
     </div>
-    <p class="closing mt-32">As a consultant, more than deciding I had to start explaining. Every rule has to make sense to someone who wasn’t in the room.</p>
+    <p class="closing mt-32">As a consultant, my job moved from deciding to explaining. Every rule has to make sense to someone who wasn’t in the room.</p>
   </section>
 
   <!-- Four brands (364:888) -->
