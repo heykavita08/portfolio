@@ -5,3 +5,6 @@ dist/
 
 # Raw videos dropped in for processing
 _incoming/
+
+# Local Cloudflare test data
+.wrangler/

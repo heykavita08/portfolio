@@ -19,6 +19,7 @@ import perplexity from '../assets/home/ai-tools/perplexity.svg';
 export interface AiTool { name: string; logo: Pick<ImageMetadata, 'src'>; tile?: boolean }
 
 const CLAUDE: AiTool = { name: 'Claude', logo: claude };
+const CLAUDE_CODE: AiTool = { name: 'Claude Code', logo: claude };
 const CLAUDE_DESIGN: AiTool = { name: 'Claude Design', logo: claude };
 const CHATGPT: AiTool = { name: 'ChatGPT', logo: chatgpt };
 const CODEX: AiTool = { name: 'Codex', logo: codex };
@@ -38,6 +39,7 @@ export const REBORN_GOODS_TOOLS = [CLAUDE, HIGGSFIELD, CHATGPT, FRAMER];
 export const IDENTITY_LABS_TOOLS = [CURSOR, CLAUDE_DESIGN, NANO_BANANA, JITTER];
 export const JB_AIR_TOOLS = [CLAUDE, CODEX, LOVABLE, NANO_BANANA, HIGGSFIELD, PERPLEXITY];
 export const VEYRA_TOOLS = [CLAUDE_DESIGN, FIGMA_AI, MOBBIN_MCP, HIGGSFIELD];
+export const GOBBLECUBE_TOOLS = [CLAUDE_CODE, CODEX];
 export const GOOGLE_MAPS_TOOLS = [PERPLEXITY, CLAUDE, GEMINI];
 export const PORTFOLIO_TOOLS = [CHATGPT, FRAMER, CLAUDE_DESIGN, GEMINI];
 export const PROSTHETIC_HAND_TOOLS = [PERPLEXITY, CHATGPT, GEMINI, MIDJOURNEY];

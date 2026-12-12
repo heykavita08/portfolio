@@ -12,6 +12,7 @@ import EcosystemChain from '../../components/case-study/cooktop/EcosystemChain.a
 import SixGroups from '../../components/case-study/cooktop/SixGroups.astro';
 import CooktopLayouts from '../../components/case-study/cooktop/CooktopLayouts.astro';
 import Spine from '../../components/case-study/cooktop/Spine.astro';
+import CaseLabel from '../../components/case-study/CaseLabel.astro';
 
 import heroPoster from '../../assets/cooktop/posters/hero.png';
 import overviewPoster from '../../assets/cooktop/posters/overview.png';
@@ -136,7 +137,7 @@ const stats = [
 
 const metrics = [
   { name: 'Blocked-choice rate', body: 'How often someone picks a technique and hits “no cooking zone available”. Checks the live state call.', target: 'TARGET DOWN' },
-  { name: 'Send-to-cycle success', body: 'How many sends become a real cycle at the hob. Checks whether the knob step feels like a step, not a failure.', target: 'TARGET UP' },
+  { name: 'Send-to-cycle success', body: 'How many sends become a real cycle at the hob. Checks whether the button step feels like a step, not a failure.', target: 'TARGET UP' },
   { name: 'Recipes absorbed without new design', body: 'How many new dishes fit an existing shape. Checks the seven shapes.', target: 'TARGET UP' },
   { name: 'Guided recipe completion', body: 'How many guided recipes reach the last step, and where people drop off. Checks the five step types.', target: 'TARGET UP' },
 ];
@@ -149,7 +150,7 @@ const metrics = [
 >
   <!-- Header (358:783) -->
   <header class="header">
-    <p class="t-label nowrap">KitchenAid • Connected cooktop app</p>
+    <CaseLabel>KitchenAid • Connected cooktop app</CaseLabel>
     <h1 class="t-display header-title" data-split>Connected app for cooktop</h1>
     <VideoSlot
       class="mt-40"
@@ -206,10 +207,10 @@ const metrics = [
     <SectionHead
       label="The constraint"
       title="If the app can’t start the cooktop, what is it actually for?"
-      lead="For safety, the app can only prepare a cycle. You still walk to the cooktop and turn the knob. So the app could never be a remote control. It had to become the place where all the cooking knowledge lives."
+      lead="For safety, the app can only prepare a cycle. You still walk to the cooktop and press a button. So the app could never be a remote control. It had to become the place where all the cooking knowledge lives."
     />
     <EcosystemChain class="mt-52" />
-    <h3 class="h3 mt-64">So what if they never turn the knob?</h3>
+    <h3 class="h3 mt-64">So what if they never press the button?</h3>
     <p class="t-body mt-8">The app waits. Send stays locked until the hob confirms, and tapping it again explains what is still pending. Nothing runs on a guess.</p>
     <div class="gallery g32 mt-20" data-stagger>
       <Shot variant="above" size={213} src={kGo} alt="Go to your cooktop: three steps drawn on the real control panel" label="01 · WALK TO THE HOB" text="Three steps, drawn on the real control panel." />
@@ -333,7 +334,7 @@ const metrics = [
     <SectionHead
       label="Core flows"
       title="How do seven kinds of flow still feel like one app?"
-      lead="I gave them one spine. Every flow runs the same steps: pick a zone, pick what you’re cooking, set it up, read the tips, send it, then walk to the hob and turn the knob. Only a few steps change from shape to shape."
+      lead="I gave them one spine. Every flow runs the same steps: pick a zone, pick what you’re cooking, set it up, read the tips, send it, then walk to the hob and press a button. Only a few steps change from shape to shape."
     />
     <Spine class="mt-24" />
     <p class="mini-label mt-64">THE FLOWS</p>
@@ -666,7 +667,6 @@ const metrics = [
     :global(.t-title) { font-size: 27px; line-height: 33px; letter-spacing: -0.54px; }
     .sec { --pt: 88px; }
     .sec-core { --pt: 88px; }
-    .header .nowrap { white-space: normal; }
     .lead24 { font-size: 21px; line-height: 29px; letter-spacing: -0.42px; }
     :global(.mt-84) { margin-top: 56px; }
 

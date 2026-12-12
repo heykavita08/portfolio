@@ -4,6 +4,7 @@
 // Spacing below mirrors the Figma spacer layers exactly; comments name the frame.
 import { Image } from 'astro:assets';
 import CaseStudy from '../../layouts/CaseStudy.astro';
+import CaseLabel from '../../components/case-study/CaseLabel.astro';
 import Figure from '../../components/case-study/Figure.astro';
 import SectionHead from '../../components/case-study/SectionHead.astro';
 import CdscoLadder from '../../components/case-study/CdscoLadder.astro';
@@ -170,7 +171,7 @@ const SITE_URL = 'https://peakpause.com/';
 >
   <!-- Header (196:335) -->
   <header class="header">
-    <p class="t-label">PeakPause • Launched 2025</p>
+    <CaseLabel>PeakPause • Launched 2025</CaseLabel>
     <h1 class="t-display header-title" data-split>A calm home for a family’s health records</h1>
     <VideoSlot
       class="mt-40"

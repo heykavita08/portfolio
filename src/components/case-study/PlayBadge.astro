@@ -1,0 +1,326 @@
+---
+// Floating play button on a case study: Kavita's own recorded summary, with PLAY circling the button,
+// in the brand's colours, made of glass: a clear white ring and a bead in the brand's colour. Sits bottom right the whole way down. While it plays, the colour turns liquid and
+// swells with the voice (a small WebGL shader, drawn only while playing), the ring says PAUSE, a line fills
+// around the button, a pill shows the time, and the nav music hushes ("narration" event, see MusicPlayer).
+// With reduced motion, or without WebGL, the button simply stays flat.
+// Recordings: public/audio/<slug>.m4a. Their length and loudness come from tools/voice-levels.py; loudness is
+// measured ahead because reading it live in the browser can silence the sound on some iPhones.
+import voice from '../../data/voice-levels.json';
+
+// From each brand's colour board.
+const brands: Record<string, Record<'main' | 'deep' | 'light', string>> = {
+  'jb-air': { main: '#1994fc', deep: '#134a87', light: '#8fd0ff' },
+  cooktop: { main: '#c8102e', deep: '#7a0719', light: '#ff7d6e' },
+  peakpause: { main: '#d97d01', deep: '#dd5420', light: '#ffc766' },
+};
+const slug = Astro.url.pathname.split('/').filter(Boolean)[1];
+const clip = (voice as Record<string, { seconds: number; levels: string }>)[slug];
+const brand = brands[slug];
+const total = clip?.seconds;
+const clock = total ? `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}` : '';
+// Words and dots spaced evenly on a circle through the middle of the ring (bead edge 26, ring edge 50).
+const words = [{ word: 'PLAY', times: 5 }, { word: 'PAUSE', times: 4 }];
+const dot = (at: number) => { const a = Math.PI * (1 + 2 * at); return { cx: 50 + 38 * Math.cos(a), cy: 50 + 38 * Math.sin(a) }; };
+---
+{clip && brand && (
+  <div
+    class="badge"
+    data-total={total}
+    data-levels={clip.levels}
+    style={Object.entries(brand).map(([k, v]) => `--${k}:${v}`).join(';')}
+  >
+    <button class="badge-btn" type="button" data-narrate aria-label={`Play Kavita’s spoken summary, ${clock}`}>
+      <canvas class="fluid" aria-hidden="true"></canvas>
+      <svg class="words" viewBox="0 0 100 100" aria-hidden="true">
+        <defs><path id="badge-circle" d="M50 50m-35.5 0a35.5 35.5 0 1 1 71 0a35.5 35.5 0 1 1-71 0" /></defs>
+        {words.map(({ word, times }) => (
+          <g class={`w-${word.toLowerCase()}`}>
+            {Array.from({ length: times }, (_, i) => (
+              <>
+                <text text-anchor="middle"><textPath href="#badge-circle" startOffset={`${((i + 0.25) / times) * 100}%`}>{word}</textPath></text>
+                <circle {...dot((i + 0.75) / times)} r="0.75" />
+              </>
+            ))}
+          </g>
+        ))}
+      </svg>
+      <svg class="disc" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <radialGradient id="badge-bead" cx="0.6" cy="0.92" r="1">
+            <stop class="s-light" offset="0" /><stop class="s-main" offset="0.5" /><stop class="s-deep" offset="1.05" />
+          </radialGradient>
+          <radialGradient id="badge-shine">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.4" /><stop offset="0.5" stop-color="#fff" stop-opacity="0.15" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="badge-rim" x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.95" /><stop offset="0.45" stop-color="#fff" stop-opacity="0.1" /><stop offset="1" stop-color="#fff" stop-opacity="0.6" />
+          </linearGradient>
+        </defs>
+        <circle class="fill" cx="50" cy="50" r="26" fill="url(#badge-bead)" />
+        <circle class="fill" cx="50" cy="50" r="25.65" fill="none" stroke="url(#badge-rim)" stroke-width="0.7" />
+        <ellipse cx="44" cy="32.5" rx="17" ry="8" transform="rotate(-16 44 32.5)" fill="url(#badge-shine)" />
+        <circle class="track" cx="50" cy="50" r="23" />
+        <circle class="done" cx="50" cy="50" r="23" pathLength="1" />
+        <path class="i-play" transform="translate(50 50) scale(0.78) translate(-50 -50)" d="M44 39.5v21a1.6 1.6 0 0 0 2.4 1.4l17-10.5a1.6 1.6 0 0 0 0-2.8l-17-10.5a1.6 1.6 0 0 0-2.4 1.4z" />
+        <path class="i-pause" d="M43.9 42.2a1.1 1.1 0 0 1 2.2 0v15.6a1.1 1.1 0 0 1-2.2 0zM53.9 42.2a1.1 1.1 0 0 1 2.2 0v15.6a1.1 1.1 0 0 1-2.2 0z" stroke="#fff" stroke-width="1.4" />
+      </svg>
+    </button>
+    <span class="tip" aria-hidden="true">Hear it from me · {clock}</span>
+    <audio src={`/audio/${slug}.m4a`} preload="none"></audio>
+  </div>
+)}
+
+<style>
+  .badge {
+    position: fixed;
+    right: max(28px, env(safe-area-inset-right));
+    bottom: max(28px, env(safe-area-inset-bottom));
+    z-index: 15; /* over the page, under the nav */
+    width: 104px;
+    height: 104px;
+  }
+  .badge-btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    /* Clear white glass. No colour of its own: the edge is drawn by light and a hairline of shade. */
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.66) 48%, rgba(255, 255, 255, 0.78));
+    -webkit-backdrop-filter: blur(14px) saturate(1.8);
+    backdrop-filter: blur(14px) saturate(1.8);
+    box-shadow:
+      inset 0 0 0 0.75px rgba(255, 255, 255, 0.9),
+      inset 0 1.5px 1.5px #fff,
+      inset 0 -1px 1px rgba(255, 255, 255, 0.8),
+      inset 0 -8px 14px rgba(40, 56, 78, 0.07),
+      0 0 0 0.5px rgba(40, 56, 78, 0.12),
+      0 2px 5px rgba(30, 43, 58, 0.06),
+      0 14px 34px rgba(30, 43, 58, 0.16);
+    color: #26313d;
+    touch-action: manipulation;
+    transition: transform 0.45s var(--ease-out), background 0.3s ease, box-shadow 0.3s ease;
+  }
+  .badge-btn:hover { transform: scale(1.05); }
+  .badge-btn:active { transform: scale(0.96); }
+  .badge-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .words { animation: turn 22s linear infinite; }
+  .words text { font-family: var(--font-sans); font-size: 7.6px; font-weight: 460; letter-spacing: 1.1px; fill: currentColor; }
+  .words circle { fill: currentColor; opacity: 0.45; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+
+  /* The liquid: reaches past the button so it has room to swell. The shader draws the ring and the button. */
+  .fluid { position: absolute; inset: -30%; width: 160%; height: 160%; opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+  .live .fluid { opacity: 1; }
+  .live .badge-btn { background: transparent; box-shadow: none; } /* still blurs what is behind it */
+  .live .fill { opacity: 0; }
+
+  .fill { transition: opacity 0.35s ease; }
+  .s-light { stop-color: var(--light); }
+  .s-main { stop-color: var(--main); }
+  .s-deep { stop-color: var(--deep); }
+  .track, .done { fill: none; stroke: #fff; stroke-width: 1.1; opacity: 0; }
+  .done { stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p, 0)); transform: rotate(-90deg); transform-origin: center; }
+  .started .track { opacity: 0.3; }
+  .started .done { opacity: 1; }
+  .i-play, .i-pause { fill: #fff; }
+  .w-pause, .i-pause, .playing .w-play, .playing .i-play { display: none; }
+  .playing .w-pause, .playing .i-pause { display: inline; }
+
+  .tip {
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 50%;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(30, 41, 54, 0.74);
+    -webkit-backdrop-filter: blur(10px) saturate(1.6);
+    backdrop-filter: blur(10px) saturate(1.6);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 13px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(6px, -50%);
+    transition: opacity 0.2s ease, transform 0.3s var(--ease-out);
+  }
+  .playing .tip, .badge:has(.badge-btn:focus-visible) .tip { opacity: 1; transform: translate(0, -50%); }
+  @media (hover: hover) { .badge:hover .tip { opacity: 1; transform: translate(0, -50%); } }
+
+  @media (max-width: 600px) {
+    .badge { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: 88px; height: 88px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .words { animation: none; }
+    .badge-btn, .tip, .fill { transition: none; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .badge-btn, .live .badge-btn { background: #f7f9fb; }
+    .tip { background: var(--ink); }
+  }
+  @media print { .badge { display: none; } }
+</style>
+
+<script>
+  const badge = document.querySelector<HTMLElement>('.badge[data-total]');
+  if (badge) {
+    const btn = badge.querySelector<HTMLButtonElement>('.badge-btn')!;
+    const tip = badge.querySelector<HTMLElement>('.tip')!;
+    const audio = badge.querySelector('audio')!;
+    const total = Number(badge.dataset.total);
+    const idleTip = tip.textContent!, idleLabel = btn.getAttribute('aria-label')!;
+    const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    let playing = false;
+
+    // ---------- Liquid ----------
+    const FPS = 20, levels = [...badge.dataset.levels!].map((c) => parseInt(c, 36) / 35);
+    const loudness = (t: number) => {
+      const x = t * FPS, i = Math.floor(x), a = levels[i] ?? 0;
+      return a + ((levels[i + 1] ?? 0) - a) * (x - i);
+    };
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const canvas = badge.querySelector<HTMLCanvasElement>('.fluid')!;
+    const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+    // Units: the button is 100 across, its centre at 0,0, so radii match the SVG on top (bead 26, ring 50).
+    const FRAG = `
+      precision highp float;
+      uniform float size, flow, level, px;
+      uniform vec3 main_, deep, light;
+      float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+      float fbm(vec2 p){ return noise(p)*.6 + noise(p*2.03+7.1)*.28 + noise(p*4.1+3.7)*.12; }
+      void main(){
+        vec2 p=(gl_FragCoord.xy/size-.5)*160.;
+        float r=length(p); vec2 d=p/max(r,.001);
+        // Edges wobble with noise read around a circle, so there is no seam.
+        float w1=noise(d*1.3+vec2(flow*.55,-flow*.4))-.5;
+        float w2=noise(d*1.7+vec2(-flow*.5,flow*.6)+9.)-.5;
+        float glowR=55.+level*15.+w1*(8.+18.*level);
+        float ringR=50.+level*2.5+(w2+.3)*(1.2+4.5*level);
+        float coreR=26.+level*3.+w1*(1.2+4.*level);
+
+        // Colour folds into itself like ink in water.
+        vec2 q=p/26.;
+        vec2 warp=vec2(fbm(q*1.1+vec2(0.,flow*.5)), fbm(q*1.1+vec2(5.2,-flow*.42)));
+        float f=fbm(q*1.15+warp*2.4+vec2(flow*.22,-flow*.3));
+        float g=fbm(q*.9-warp*1.8+vec2(-flow*.3,flow*.2)+4.);
+        float rim=smoothstep(.12,.8,r/coreR);   // 0 in the middle, where the white pause sign sits
+        vec3 core=mix(main_,deep,smoothstep(.43,.7,f)*(.75+.25*level));
+        core=mix(core,light,smoothstep(.42,.66,g)*rim*(.75+.25*level));
+        // Soft bright currents where the folds meet.
+        float vein=1.-smoothstep(0.,.16,abs(f-g)); vein*=vein;
+        core=mix(core,mix(light,vec3(1.),.45),vein*rim*(.3+.45*level));
+        core+=light*.16*smoothstep(.75,1.,r/coreR)*smoothstep(-.2,1.,d.y);
+
+        vec3 ring=mix(vec3(1.),light,smoothstep(.5,.85,f)*.16*level);   // white glass, a breath of colour as she speaks
+        float glow=(1.-smoothstep(ringR-6.,glowR+6.,r))*(.1+.22*level);
+        float ringA=1.-smoothstep(ringR-px,ringR+px,r);
+        float coreA=1.-smoothstep(coreR-px,coreR+px,r);
+        float lit=smoothstep(-.3,1.,dot(d,vec2(-.45,.9)));   // light from the top left
+        float back=smoothstep(.2,1.,dot(d,vec2(.45,-.9)));   // and a little bounced from below
+        vec4 c=vec4(main_,1.)*glow*(1.-ringA);
+        ring=mix(ring,vec3(1.),.35*lit);
+        ring=mix(ring,main_,.1*smoothstep(ringR-8.,ringR,r)*(1.-lit));
+        c=mix(c,vec4(ring,1.),ringA*(.72+.14*lit+.06*back));
+        float rimA=smoothstep(ringR-1.5,ringR-.5,r)*ringA;
+        c=mix(c,vec4(1.),rimA*(.3+.65*lit+.4*back));
+        core=mix(core,deep,.35*smoothstep(.8,1.,r/coreR)*(1.-back));
+        core=mix(core,vec3(1.),smoothstep(coreR-1.1,coreR-.4,r)*(.1+.65*lit+.35*back));
+        c=mix(c,vec4(core,1.),coreA);
+        gl_FragColor=c;
+      }`;
+    type Fluid = { draw: (flow: number, level: number) => void };
+    let fluid: Fluid | null | undefined;   // undefined: not tried yet, null: not possible here
+    const makeFluid = (): Fluid | null => {
+      const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+      if (!gl) return null;
+      const prog = gl.createProgram()!;
+      for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
+        const sh = gl.createShader(type)!;
+        gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(prog, sh);
+      }
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const a = gl.getAttribLocation(prog, 'a');
+      gl.enableVertexAttribArray(a);
+      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      const at = (n: string) => gl.getUniformLocation(prog, n);
+      const css = getComputedStyle(badge);
+      for (const [name, v] of [['main_', '--main'], ['deep', '--deep'], ['light', '--light']]) {
+        const n = parseInt(css.getPropertyValue(v).trim().slice(1), 16);
+        gl.uniform3f(at(name), (n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+      }
+      const u = { size: at('size'), flow: at('flow'), level: at('level'), px: at('px') };
+      return {
+        draw: (flow, level) => {
+          const side = Math.round(canvas.clientWidth * Math.min(2, window.devicePixelRatio || 1));
+          if (canvas.width !== side) { canvas.width = canvas.height = side; gl.viewport(0, 0, side, side); }
+          gl.uniform1f(u.size, side); gl.uniform1f(u.flow, flow);
+          gl.uniform1f(u.level, level); gl.uniform1f(u.px, 160 / side);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        },
+      };
+    };
+    canvas.addEventListener('webglcontextlost', () => { fluid = null; badge.classList.remove('live'); });
+    let frame = 0, last = 0, level = 0, flow = Math.random() * 50;
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const want = playing && !audio.paused ? loudness(audio.currentTime) : 0;
+      level += (want - level) * (1 - Math.exp(-dt * (want > level ? 14 : 5)));   // quick to swell, slow to settle
+      flow += dt * (0.5 + level * 1.9);
+      if (!fluid || still.matches) { badge.classList.remove('live'); frame = 0; return; }
+      fluid.draw(flow, level);
+      badge.classList.add('live');
+      if (!playing && level < 0.015) { badge.classList.remove('live'); frame = 0; return; }   // settled: back to the flat button
+      frame = requestAnimationFrame(tick);
+    };
+    const stir = () => {
+      if (still.matches || frame) return;
+      if (fluid === undefined) fluid = makeFluid();
+      if (!fluid) return;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+
+    const show = () => {
+      const at = audio.currentTime;
+      badge.classList.toggle('playing', playing);
+      badge.classList.toggle('started', playing || at > 0);
+      badge.style.setProperty('--p', String(Math.min(1, at / (audio.duration || total))));
+      tip.textContent = playing || at > 0 ? `${clock(at)} / ${clock(total)}` : idleTip;
+      const label = playing ? 'Pause the summary' : at > 0 ? 'Carry on with the summary' : idleLabel;
+      if (btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
+    };
+    const set = (on: boolean) => {
+      if (on === playing) return;
+      playing = on;
+      document.dispatchEvent(new CustomEvent('narration', { detail: on }));
+      show();
+      if (on) stir();
+    };
+
+    btn.addEventListener('click', () => {
+      if (playing) { audio.pause(); return; }
+      set(true);
+      audio.play().catch(() => { if (audio.paused) set(false); });
+    });
+    audio.addEventListener('play', () => set(true));
+    audio.addEventListener('pause', () => set(false));   // also headphones out, a phone call, the lock screen
+    audio.addEventListener('timeupdate', show);
+    audio.addEventListener('ended', () => { audio.currentTime = 0; set(false); show(); });
+    window.addEventListener('pagehide', () => audio.pause());
+  }
+</script>

@@ -3,6 +3,8 @@
 // a thin progress line. The music starts by itself: right away where the browser allows it,
 // otherwise on the visitor's first click, tap or key press anywhere on the page (browsers block
 // sound before any interaction). Once someone pauses it, it stays paused for the rest of the visit.
+// On case studies it never starts by itself, even if it was playing on the page before; pressing it still works.
+// It hushes while a case study's recording plays (PlayBadge's "narration" event), then carries on.
 // The track keeps going across pages: its time and state are saved on leave and picked up again.
 // Track: "Washed Up" by HoliznaCC0, CC0 1.0 (public domain), from Free Music Archive:
 // https://freemusicarchive.org/music/holiznacc0/ocean-memory-lo-fi-chill/washed-up/
@@ -135,10 +137,12 @@ const TRACK = { src: '/audio/washed-up.m4a', title: 'Washed Up', artist: 'Holizn
       // Land on the target even if animation frames are paused (background tab).
       settle = window.setTimeout(() => { cancelAnimationFrame(fade); audio.volume = to; }, ms + 50);
     };
+    let hushed = false, resume = false; // while a case study's recording plays
     const play = async () => {
       audio.volume = 0;
       try {
         await audio.play();
+        if (hushed) { resume = true; audio.pause(); return; }
         setUi(true);
         ramp(VOL, 600);
       } catch {
@@ -152,8 +156,16 @@ const TRACK = { src: '/audio/washed-up.m4a', title: 'Washed Up', artist: 'Holizn
       window.setTimeout(() => { if (!root.classList.contains('is-playing')) audio.pause(); }, 380);
     };
 
+    document.addEventListener('narration', (e) => {
+      hushed = (e as CustomEvent<boolean>).detail;
+      if (hushed) {
+        if (root.classList.contains('is-playing')) { resume = true; pause(); }
+      } else if (resume) { resume = false; play(); }
+    });
+
     let userPaused = false;
     btn.addEventListener('click', () => {
+      hushed = resume = false; // their call
       if (root.classList.contains('is-playing')) { userPaused = true; pause(); }
       else { userPaused = false; play(); }
     });
@@ -169,8 +181,9 @@ const TRACK = { src: '/audio/washed-up.m4a', title: 'Washed Up', artist: 'Holizn
       userPaused = !!saved.userPaused;
     }
 
-    // Start by itself unless the visitor paused it this visit.
-    if (!userPaused) {
+    // Start by itself unless the visitor paused it this visit, or this is a case study.
+    const quiet = window.location.pathname.startsWith('/work/');
+    if (!userPaused && !quiet) {
       audio.preload = 'auto';
       play().then(() => {
         if (root.classList.contains('is-playing')) return;
@@ -178,6 +191,7 @@ const TRACK = { src: '/audio/washed-up.m4a', title: 'Washed Up', artist: 'Holizn
         // (not on the player itself, whose own click handles that).
         const kick = (e: Event) => {
           if (root.contains(e.target as Node)) return;
+          if (hushed || (e.target as Element).closest?.('[data-narrate]')) return;
           stop();
           if (!userPaused && !root.classList.contains('is-playing')) play();
         };
@@ -189,7 +203,8 @@ const TRACK = { src: '/audio/washed-up.m4a', title: 'Washed Up', artist: 'Holizn
 
     window.addEventListener('pagehide', () => {
       try {
-        sessionStorage.setItem(KEY, JSON.stringify({ t: audio.currentTime, playing: root.classList.contains('is-playing'), userPaused }));
+        const t = audio.readyState ? audio.currentTime : saved?.t ?? 0;   // never loaded here: keep the old place
+        sessionStorage.setItem(KEY, JSON.stringify({ t, playing: root.classList.contains('is-playing'), userPaused }));
       } catch { /* storage off */ }
     });
   }

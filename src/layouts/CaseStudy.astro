@@ -4,6 +4,7 @@
 import Base from './Base.astro';
 import HomeNav from '../components/home/HomeNav.astro';
 import Lightbox from '../components/Lightbox.astro';
+import PlayBadge from '../components/case-study/PlayBadge.astro';
 import NextCase from '../components/case-study/NextCase.astro';
 import type { CaseSlug } from '../data/case-cards';
 
@@ -40,6 +41,7 @@ const current = Astro.url.pathname.split('/').filter(Boolean)[1] as CaseSlug;
       <NextCase current={current} />
     </main>
   </div>
+  <PlayBadge />
   <Lightbox />
 </Base>
 

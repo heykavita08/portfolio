@@ -1,8 +1,12 @@
-// Cloudflare Workers config: serve the built static site (npm run build → dist/).
+// Cloudflare Workers config: serve the built static site (npm run build → dist/), plus worker/index.js,
+// which sends audio in parts for iPhones.
 {
   "name": "portfolio",
+  "main": "./worker/index.js",
   "compatibility_date": "2025-10-01",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/audio/*"]
   }
 }

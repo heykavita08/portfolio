@@ -1,0 +1,45 @@
+---
+// The line above a case study's title: its label, with the reading time as a chip at the right end.
+// The time is worked out from the page itself (words, plus a few seconds per picture), so it stays true
+// as the copy changes.
+---
+<div class="case-label">
+  <p class="t-label"><slot /></p>
+  <span class="chip" data-read-time>&nbsp;</span>
+</div>
+
+<style>
+  .case-label { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .t-label { min-width: 0; }
+  .chip {
+    flex: none;
+    margin-block: -3px; /* as tall as the label's line, so the title doesn't move */
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--slot);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 20px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 0.3s ease;
+  }
+  .chip:not(.ready) { opacity: 0; }
+</style>
+
+<script>
+  const chip = document.querySelector<HTMLElement>('[data-read-time]');
+  const main = chip?.closest('main');
+  if (chip && main) {
+    // 238 words a minute (the average for adults reading silently), plus time to look at the pictures:
+    // 12 seconds for the first, one less for each after that, never under 3.
+    const words = (s: string) => s.match(/\S+/g)?.length ?? 0;
+    const next = main.querySelector<HTMLElement>('.next');
+    const total = words(main.innerText) - words(next?.innerText ?? '');
+    const pictures = [...main.querySelectorAll('figure')].filter((f) => !next?.contains(f)).length;
+    let looking = 0;
+    for (let i = 0; i < pictures; i++) looking += Math.max(3, 12 - i);
+    chip.textContent = `${Math.max(1, Math.round(total / 238 + looking / 60))} min read`;
+    chip.classList.add('ready');
+  }
+</script>

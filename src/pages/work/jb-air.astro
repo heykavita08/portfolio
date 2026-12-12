@@ -3,6 +3,7 @@
 // Source: Figma "JB Air, Case Study (Rachel structure)" — node 334:4453.
 // Spacing mirrors the Figma spacer layers; comments name the frame.
 import CaseStudy from '../../layouts/CaseStudy.astro';
+import CaseLabel from '../../components/case-study/CaseLabel.astro';
 import Figure from '../../components/case-study/Figure.astro';
 import SectionHead from '../../components/case-study/SectionHead.astro';
 import VideoSlot from '../../components/case-study/VideoSlot.astro';
@@ -105,7 +106,7 @@ const flows = [
 >
   <!-- Header (334:4478) -->
   <header class="header">
-    <p class="t-label">JB Air • Shipped</p>
+    <CaseLabel>JB Air • Shipped</CaseLabel>
     <h1 class="t-display header-title" data-split>Making clean air something you can see</h1>
     <Figure class="mt-40" src={hero} alt="A delivery rider in a white suit on a blue JB scooter, carrying a JB Air purifier labelled Clean Air Delivered" width={704} height={403} eager />
   </header>
