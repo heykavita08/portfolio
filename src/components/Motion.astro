@@ -4,11 +4,15 @@
 //   data-split    → headline animates in word by word
 //   data-stagger  → its children reveal one after another
 //   data-reveal   → reveal this element (case-study sections get this automatically)
-// Nothing is hidden unless JS runs and the visitor hasn't asked for reduced motion.
+// Nothing is hidden unless JS runs and the visitor hasn't asked for reduced motion. If the script that
+// reveals things hasn't arrived after 4 seconds (slow or blocked connection), everything is shown anyway.
 ---
 <script is:inline>
   if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.documentElement.classList.add('motion');
+    setTimeout(function () {
+      if (!window.__motionReady) document.documentElement.classList.remove('motion');
+    }, 4000);
   }
 </script>
 
@@ -54,6 +58,7 @@
 
 <script>
   const root = document.documentElement;
+  (window as Window & { __motionReady?: boolean }).__motionReady = true;
 
   if (root.classList.contains('motion')) {
     // 1. Split headlines into masked words.

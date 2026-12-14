@@ -82,7 +82,13 @@ const timeline = [
   <!-- The Snake gate: until a visitor scores 5 points, the page shows only the game (see SnakeHero).
        Set before first paint so the site never flashes; skipped once passed, and without JavaScript. -->
   <script is:inline slot="head">
-    try { if (localStorage.getItem('snake-entered') !== '1') document.documentElement.classList.add('snake-gate'); } catch (e) {}
+    try {
+      if (localStorage.getItem('snake-entered') !== '1') {
+        document.documentElement.classList.add('snake-gate');
+        // If the game hasn't loaded after 4 seconds, open the site instead of leaving a dead screen.
+        setTimeout(function () { if (!window.__snakeReady) document.documentElement.classList.remove('snake-gate'); }, 4000);
+      }
+    } catch (e) {}
   </script>
   <HomeNav href="/about" label="Let’s talk" />
 
@@ -249,7 +255,7 @@ const timeline = [
             video="/videos/home/r4.mp4" rect={{ x: -20.64, y: -66.95, w: 913.286, h: 634 }} clip={{ x: 1, y: 1, w: 886, h: 497.5 }}
           />
           <WorkCard title="Vetted badge" ai tools={REBORN_GOODS_TOOLS} alt="A bronze Reborn Goods Vetted coin turning" w={888} h={555} bg="#958073" border>
-            <img slot="overlay" class="ov ring" style="--x:251;--y:85.22;--w:385;--h:385" src="/videos/home/r5-ring.webp" alt="" loading="lazy" decoding="async" />
+            <img slot="overlay" class="ov ring" style="--x:251;--y:85.22;--w:385;--h:385" src="/videos/home/r5-ring.webp?v=2" alt="" loading="lazy" decoding="async" />
           </WorkCard>
           <!-- Figma 755:24578: an ambient recording (Luminosity blend, baked into hand.mp4) behind two phones. -->
           <WorkCard

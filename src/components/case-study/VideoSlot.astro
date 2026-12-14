@@ -32,7 +32,7 @@ interface Props {
 const { poster, alt, src, width, height, rect, clip, mode = 'loop', caption, mobileRatio, rotate = 0, class: className } = Astro.props;
 
 // Bump when re-encoding videos so browsers and CDNs fetch the new files.
-const VIDEO_VERSION = 4;
+const VIDEO_VERSION = 5;
 const videoSrc = `${src}?v=${VIDEO_VERSION}`;
 
 // Length of one Figma px, as a share of the slot's rendered width.
@@ -181,6 +181,9 @@ const vars = [
 
 <script>
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Data saver on, or a 2G-speed connection: keep the posters, they already show the first frame.
+  const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  const light = !!net && (net.saveData === true || /2g/.test(net.effectiveType ?? ''));
   const load = (v: HTMLVideoElement) => {
     if (!v.src && v.dataset.src) v.src = v.dataset.src;
   };
@@ -212,7 +215,7 @@ const vars = [
 
   // Looping UI recordings: play while on screen, pause when not.
   const loops = [...document.querySelectorAll<HTMLVideoElement>('.vvideo[data-mode="loop"]')];
-  if (!reduced && 'IntersectionObserver' in window) {
+  if (!reduced && !light && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) {

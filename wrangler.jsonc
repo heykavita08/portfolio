@@ -1,5 +1,5 @@
 // Cloudflare Workers config: serve the built static site (npm run build → dist/), plus worker/index.js,
-// which sends audio in parts for iPhones.
+// which sends video and audio in parts for iPhones.
 {
   "name": "portfolio",
   "main": "./worker/index.js",
@@ -7,6 +7,6 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/audio/*"]
+    "run_worker_first": ["/audio/*", "/videos/*"]
   }
 }

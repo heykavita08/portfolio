@@ -1,0 +1,11 @@
+# How long browsers keep files. Names in /_astro/ change whenever the file does, so they can be kept for good.
+# (Videos and audio get theirs in worker/index.js.)
+/_astro/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+/cursors/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000

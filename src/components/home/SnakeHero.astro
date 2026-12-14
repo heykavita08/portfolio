@@ -46,6 +46,7 @@
     height: auto;
     margin: 0;
     touch-action: none;
+    background: #97cf00;   /* the LCD green, so the screen is never blank while the game loads */
   }
   /* Skip the gate: small and underlined, top right, in line with the score row. */
   .snake-skip {
@@ -337,7 +338,8 @@
       // The green LCD.
       ctx!.fillStyle = LCD;
       ctx!.beginPath();
-      ctx!.roundRect(0, 0, W, H, gated() ? 0 : 4);
+      if (gated() || !ctx!.roundRect) ctx!.rect(0, 0, W, H);   // roundRect is missing on older phones
+      else ctx!.roundRect(0, 0, W, H, 4);
       ctx!.fill();
       ctx!.fillStyle = ON;
       const x1 = bx - 2 * P, y1 = by - 2 * P, x2 = bx + COLS * 4 * P + P, y2 = by + ROWS * 4 * P + P;
@@ -463,6 +465,8 @@
     reset(true);
     new ResizeObserver(() => { resize(); draw(performance.now()); }).observe(box);
     resize();
+    draw(performance.now());
     run();
+    (window as Window & { __snakeReady?: boolean }).__snakeReady = true;
   }
 </script>
