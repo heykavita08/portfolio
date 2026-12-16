@@ -20,7 +20,7 @@ const cases = [
     summary: 'A cooking app for an induction cooktop, sold under four brands. I led UX for North America and later consulted on the European version: the flows, how recipes are built, the words in the app, and the spec engineers built from.',
     facts: [
       { label: 'Role', value: 'Lead designer, NAR' },
-      { label: 'Timeline', value: '13 months' },
+      { label: 'Timeline', value: '1 year, 1 month' },
       { label: 'Result', value: '620,000+ installs' },
     ],
     alt: 'Whirlpool logo over the cooktop app', poster: caseCooktop, w: 888, h: 547,
@@ -86,7 +86,8 @@ const cases = [
 
 <style>
   .stack {
-    --top: 76px;
+    --top: 64px;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 48px;
@@ -95,13 +96,11 @@ const cases = [
     --p: 0;
     position: sticky;
     top: var(--stick, var(--top));   /* --stick: set per panel by the script, so a tall panel sticks only once it is fully seen */
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 48px;
-    align-items: stretch;
-    min-height: clamp(560px, calc(100svh - var(--top) - 16px), 820px);
-    padding: 44px 44px 44px 48px;
-    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 16px 16px 32px;
+    border-radius: 22px;
     /* White glass, like the arsenal cards: mostly opaque so the panel behind only shows as a soft blur. */
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(240, 243, 248, 0.86));
     -webkit-backdrop-filter: blur(24px) saturate(1.2);
@@ -127,7 +126,19 @@ const cases = [
   }
   .panel { --fg: var(--ink); --fg-2: var(--muted); --rule: rgba(50, 64, 79, 0.12); }
 
-  .copy { display: flex; flex-direction: column; min-width: 0; }
+  /* Media on top, big. Under it, two even columns: title over the facts on the left,
+     the summary over the button on the right. */
+  .copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    column-gap: 48px;
+    min-width: 0;
+    padding: 0 16px;
+  }
+  .meta { grid-column: 1; grid-row: 1; }
+  .title { grid-column: 1; grid-row: 2; }
+  .summary { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
   .meta {
     font-family: var(--font-mono);
     font-size: 12px;
@@ -139,20 +150,20 @@ const cases = [
   .title {
     display: flex;
     flex-direction: column;
-    margin-top: 18px;
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: 44px;
-    line-height: 46px;
-    letter-spacing: -1.6px;
+    margin-top: 14px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 34px;
+    line-height: 38px;
+    letter-spacing: -0.04em;
     text-wrap: balance;
   }
   .title-2 { color: var(--fg-2); }
   .summary {
-    max-width: 420px;
-    margin-top: 20px;
-    font-size: 16px;
-    line-height: 24px;
+    max-width: 440px;
+    margin-top: 0;
+    font-size: 15px;
+    line-height: 23px;
     color: var(--fg);
     opacity: 0.82;
     text-wrap: pretty;
@@ -161,10 +172,12 @@ const cases = [
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
-    margin: auto 0 0;
-    padding-top: 32px;
+    grid-column: 1;
+    grid-row: 3;
+    align-self: end;
+    margin: 28px 0 0;
   }
-  .fact { padding-top: 12px; border-top: 1px solid var(--rule); }
+  .fact { padding-top: 0; }
   .fact dt {
     font-family: var(--font-mono);
     font-size: 11px;
@@ -174,7 +187,10 @@ const cases = [
   }
   .fact dd { margin: 6px 0 0; font-size: 15px; line-height: 20px; text-wrap: balance; }
   .more {
-    align-self: flex-start;
+    grid-column: 2;
+    grid-row: 3;
+    align-self: end;
+    justify-self: start;
     display: inline-flex;
     align-items: center;
     gap: 10px;
@@ -230,29 +246,20 @@ const cases = [
   }
   .ai-tag svg { flex: none; width: 9px; height: 9px; fill: currentColor; }
 
-  @media (max-width: 1199px) {
-    .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; padding: 36px; }
-    .title { font-size: 38px; line-height: 40px; }
-  }
-  /* Tablet and phone: one column, panels one after another without sticking. */
-  @media (max-width: 959px) {
-    .stack { --top: 72px; gap: 20px; }
-    .panel {
-      grid-template-columns: 1fr;
-      gap: 28px;
-      min-height: 0;
-      padding: 28px 24px 24px;
-    }
-    .media { order: -1; }
+  .media { order: -1; }
+  @media (max-width: 959px) { .stack { gap: 20px; } }
+  /* Narrow column: everything in one column. */
+  @container (max-width: 699px) {
+    .copy { display: flex; flex-direction: column; padding: 0 8px; }
+    .summary { margin-top: 16px; }
     .facts { margin-top: 0; padding-top: 28px; }
+    .more { margin-top: 24px; align-self: flex-start; }
   }
-  @media (max-width: 600px) {
-    .panel { padding: 16px 16px 24px; border-radius: 16px; gap: 22px; }
-    .copy { padding: 0 4px; }
-    .title { font-size: 30px; line-height: 32px; letter-spacing: -1px; margin-top: 14px; }
-    .summary { font-size: 15px; line-height: 22px; }
+  @container (max-width: 560px) {
+    .panel { padding: 12px 12px 24px; border-radius: 16px; gap: 20px; }
+    .copy { padding: 0 6px; }
+    .title { font-size: 28px; line-height: 31px; margin-top: 12px; }
     .facts { grid-template-columns: 1fr 1fr; row-gap: 14px; }
-    .more { margin-top: 24px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .panel { transform: none; }

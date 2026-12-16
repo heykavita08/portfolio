@@ -1,0 +1,149 @@
+---
+// Background field of small mono characters, after Kavita's screen recording (2026-12-16).
+// Hidden until the mouse passes: a soft round patch around the cursor shows the characters, which
+// flicker to new glyphs and fade out behind it. A click sends a ring through them like water: the
+// characters ride the wave outward and settle back. A few words are hidden in the rows.
+// Fixed behind the page, ignores the pointer (listens on the window), and only animates while
+// something is moving. Off for reduced motion and during the Snake gate.
+---
+<canvas class="glyphs" aria-hidden="true"></canvas>
+
+<style>
+  .glyphs {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glyphs { display: none; }
+  }
+</style>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('canvas.glyphs');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  if (canvas && !reduce.matches) {
+    const ctx = canvas.getContext('2d')!;
+    const CW = 14, CH = 20;                 // cell size in CSS px
+    const R = 150;                          // hover reveal radius
+    const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*+=-~^!?<>/\\|:;';
+    const WORDS = ['prototype', 'contrast', 'research', 'systems', 'motion', 'interface', 'kavita', 'flow'];
+    const pick = () => CHARS[(Math.random() * CHARS.length) | 0];
+    const root = document.documentElement;
+
+    let cols = 0, rows = 0, dpr = 1;
+    let glyph: string[] = [];
+    let fixed: boolean[] = [];           // part of a hidden word: never flickers
+    let v = new Float32Array(0);         // how visible each cell is, 0..1
+    type Ripple = { x: number; y: number; t0: number };
+    const ripples: Ripple[] = [];
+    let running = false;
+    let last: { x: number; y: number } | null = null;
+
+    const build = () => {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = innerWidth * dpr;
+      canvas.height = innerHeight * dpr;
+      cols = Math.ceil(innerWidth / CW) + 1;
+      rows = Math.ceil(innerHeight / CH) + 1;
+      glyph = Array.from({ length: cols * rows }, pick);
+      fixed = new Array(cols * rows).fill(false);
+      // A hidden word every few rows, at a random column.
+      for (let r = 2; r < rows; r += 4) {
+        const w = WORDS[(Math.random() * WORDS.length) | 0];
+        const c0 = 1 + ((Math.random() * Math.max(1, cols - w.length - 2)) | 0);
+        for (let k = 0; k < w.length; k++) { glyph[r * cols + c0 + k] = w[k]; fixed[r * cols + c0 + k] = true; }
+      }
+      v = new Float32Array(cols * rows);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = '400 12px "Geist Mono Variable", ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+    };
+
+    const brush = (x: number, y: number) => {
+      const c0 = Math.max(0, Math.floor((x - R) / CW)), c1 = Math.min(cols - 1, Math.ceil((x + R) / CW));
+      const r0 = Math.max(0, Math.floor((y - R) / CH)), r1 = Math.min(rows - 1, Math.ceil((y + R) / CH));
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          const d = Math.hypot(c * CW + CW / 2 - x, r * CH + CH / 2 - y);
+          if (d >= R) continue;
+          const k = Math.pow(1 - d / R, 1.6);
+          const i = r * cols + c;
+          if (k > v[i]) v[i] = k;
+        }
+      }
+    };
+
+    const frame = (now: number) => {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      // Live ripples: a ring that grows ~0.55 px/ms and fades over 1.8 s.
+      for (let k = ripples.length - 1; k >= 0; k--) if (now - ripples[k].t0 > 1800) ripples.splice(k, 1);
+      let active = ripples.length > 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i = r * cols + c;
+          let a = v[i];
+          const cx = c * CW + CW / 2, cy = r * CH + CH / 2;
+          let dx = 0, dy = 0;
+          for (const rp of ripples) {
+            const t = now - rp.t0;
+            const ring = t * 0.55;
+            const ex = cx - rp.x, ey = cy - rp.y;
+            const d = Math.hypot(ex, ey) || 1;
+            const off = d - ring;
+            if (Math.abs(off) > 70) continue;
+            const life = 1 - t / 1800;
+            const wave = Math.cos((off / 70) * Math.PI / 2);          // 1 on the ring, 0 at its edges
+            const push = Math.sin((off / 70) * Math.PI) * 10 * life;   // characters ride outward, then back
+            dx += (ex / d) * push;
+            dy += (ey / d) * push;
+            a = Math.max(a, wave * life * 0.9);
+          }
+          if (a < 0.02) continue;
+          active = true;
+          if (!fixed[i] && Math.random() < 0.06 * a) glyph[i] = pick();
+          ctx.fillStyle = `rgba(50, 64, 79, ${(a * 0.42).toFixed(3)})`;
+          ctx.fillText(glyph[i], cx + dx, cy + dy);
+        }
+      }
+      // Fade the trail.
+      for (let i = 0; i < v.length; i++) if (v[i] > 0) v[i] = v[i] < 0.01 ? 0 : v[i] * 0.955;
+      if (active) requestAnimationFrame(frame); else running = false;
+    };
+    const wake = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
+    const gated = () => root.classList.contains('snake-gate');
+
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || gated()) return;
+      const p = { x: e.clientX, y: e.clientY };
+      // Fill in between fast moves so the trail has no gaps.
+      if (last) {
+        const steps = Math.min(12, Math.ceil(Math.hypot(p.x - last.x, p.y - last.y) / 30));
+        for (let s = 1; s <= steps; s++) brush(last.x + ((p.x - last.x) * s) / steps, last.y + ((p.y - last.y) * s) / steps);
+      } else brush(p.x, p.y);
+      last = p;
+      wake();
+    }, { passive: true });
+    addEventListener('pointerleave', () => { last = null; });
+    document.addEventListener('mouseleave', () => { last = null; });
+
+    // Click (or tap) on the page itself, not on a link, button or control: a ripple.
+    addEventListener('pointerdown', (e) => {
+      if (gated() || e.button !== 0) return;
+      const t = e.target as Element | null;
+      if (t && t.closest('a, button, input, textarea, select, video, [role="button"], .car-track, .ars-strip')) return;
+      ripples.push({ x: e.clientX, y: e.clientY, t0: performance.now() });
+      if (ripples.length > 4) ripples.shift();
+      wake();
+    });
+
+    let resizeT = 0;
+    addEventListener('resize', () => { clearTimeout(resizeT); resizeT = window.setTimeout(build, 150); });
+    document.fonts?.ready.then(build);
+    build();
+  }
+</script>

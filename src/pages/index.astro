@@ -9,12 +9,16 @@ import WorkCard from '../components/home/WorkCard.astro';
 import CaseStack from '../components/home/CaseStack.astro';
 import DeckDialog from '../components/home/DeckDialog.astro';
 import SnakeHero from '../components/home/SnakeHero.astro';
-import TiltMark from '../components/home/TiltMark.astro';
+import Carousel from '../components/home/Carousel.astro';
+import GlyphField from '../components/home/GlyphField.astro';
 import HomeNav from '../components/home/HomeNav.astro';
 import { arsenal } from '../data/arsenal';
 import { GOBBLECUBE_TOOLS, GOOGLE_MAPS_TOOLS, IDENTITY_LABS_TOOLS, JB_AIR_TOOLS, PORTFOLIO_TOOLS, PROSTHETIC_HAND_TOOLS, REBORN_GOODS_TOOLS, VEYRA_TOOLS } from '../data/ai-tools';
 import Footer from '../components/Footer.astro';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
+import caseCooktop from '../assets/home/cards/case-cooktop.png';
+import casePeakpause from '../assets/home/cards/case-peakpause.png';
+import caseJb from '../assets/home/cards/case-jb.png';
 
 import pinMask from '../assets/home/cards/pin-mask.png';
 import caseGobblecube from '../assets/home/cards/case-gobblecube.png';
@@ -46,6 +50,47 @@ const YUCATAN_POPUP = {
   embed: 'https://www.behance.net/embed/project/234823285?ilo0=1',
 };
 
+const LINKEDIN_URL = 'https://www.linkedin.com/in/kavita-tewari';
+const EMAIL = 'heykavita08@gmail.com';
+const sections = [
+  ['work', 'Case studies'],
+  ['now', 'Currently'],
+  ['more', 'More work'],
+  ['arsenal', 'Arsenal'],
+  ['projects', 'Projects'],
+];
+
+// Hover previews for the project list: the poster, plus its looping video placed where it sits on the
+// poster (same Figma px as the cards). Only projects with work on the site get one.
+// Keep ?v= in step with VIDEO_VERSION in VideoSlot.astro.
+const V = '?v=5';
+type Preview = { poster: ImageMetadata; w: number; h: number; video?: string; rect?: { x: number; y: number; w: number; h: number; r?: number } };
+const previewSrc: Record<string, Preview> = {
+  'VEYRA': { poster: caseVeyra, w: 886, h: 497.5, video: '/videos/home/veyra.mp4', rect: { x: 337, y: 124.32, w: 211, h: 444, r: 41 } },
+  'GobbleCube': { poster: caseGobblecube, w: 886, h: 497.5, video: '/videos/home/gobblecube.mp4', rect: { x: 83, y: 104, w: 720, h: 405, r: 14 } },
+  'Reborn Goods': { poster: l6, w: 888, h: 555, video: '/videos/home/l6.mp4', rect: { x: 0, y: -0.27, w: 896, h: 563 } },
+  'JB Air': { poster: caseJb, w: 888, h: 555, video: '/videos/home/jb.mp4', rect: { x: -8, y: -43.6, w: 904, h: 603 } },
+  'Identity Labs': { poster: r4, w: 888, h: 499.5, video: '/videos/home/r4.mp4', rect: { x: -20.64, y: -66.95, w: 913.286, h: 634 } },
+  'PeakPause': { poster: casePeakpause, w: 888, h: 499.5, video: '/videos/home/peakpause.mp4', rect: { x: 350.66, y: 54.24, w: 186.682, h: 391.023, r: 35.318 } },
+  'i3000 NAR': { poster: caseCooktop, w: 888, h: 547 },
+  'i3000 EMEA': { poster: caseCooktop, w: 888, h: 547 },
+  'Keurig i200': { poster: l1, w: 886, h: 497.5, video: '/videos/home/l1.mp4', rect: { x: 310, y: 26.005, w: 266, h: 444, r: 136 } },
+  'ORION': { poster: l2, w: 888, h: 555 },
+  'Yucatan': { poster: r2, w: 888, h: 621.59, video: '/videos/home/r2.mp4', rect: { x: -59, y: 39.23, w: 1007, h: 544 } },
+  'Titan 4': { poster: r3, w: 888, h: 621.59, video: '/videos/home/r3.mp4', rect: { x: 221, y: 59, w: 445, h: 641, r: 48 } },
+};
+const previews: Record<string, string> = {};
+for (const [name, p] of Object.entries(previewSrc)) {
+  const img = await getImage({ src: p.poster, width: 900, format: 'webp', quality: 82 });
+  const pct = (a: number, b: number) => `${((a / b) * 100).toFixed(3)}%`;
+  previews[name] = JSON.stringify({
+    img: img.src,
+    ratio: `${p.w} / ${p.h}`,
+    video: p.video ? p.video + V : undefined,
+    box: p.rect ? { left: pct(p.rect.x, p.w), top: pct(p.rect.y, p.h), width: pct(p.rect.w, p.w), height: pct(p.rect.h, p.h), radius: ((p.rect.r ?? 0) / p.w * 100).toFixed(3) } : undefined,
+  });
+}
+
 const timeline = [
   ['2026', 'VEYRA', 'Pet tracker app + wearable · Design lead (ongoing)'],
   ['2026', 'GobbleCube', 'Website redesign (ongoing)'],
@@ -76,7 +121,7 @@ const timeline = [
 ---
 <Base title="Kavita Tewari" description="Kavita Tewari, product designer: apps, websites, tablets and appliance screens.">
   <!-- Background+HorizontalBorder (633:9202) -->
-  <!-- The Snake gate: until a visitor scores 5 points, the page shows only the game (see SnakeHero).
+  <!-- The Snake gate: until a visitor scores 3 points, the page shows only the game (see SnakeHero).
        Set before first paint so the site never flashes; skipped once passed, and without JavaScript. -->
   <script is:inline slot="head">
     try {
@@ -87,216 +132,277 @@ const timeline = [
       }
     } catch (e) {}
   </script>
-  <HomeNav href="/about" label="Let’s talk" />
+  <HomeNav href="/about" label="Let’s talk" wide />
 
   <main class="home" id="top">
-    <!-- Hero: the Snake gate on a first visit; once passed (or without JavaScript), the chrome Kavita
-         wordmark. SnakeHero's CSS shows one or the other. (Other tries kept: DragonHero, BannerHero.) -->
+    <!-- The Snake gate on a first visit (see SnakeHero); the page below shows once it is passed. -->
     <SnakeHero />
-    <TiltMark />
+    <!-- Hidden characters behind the page: hover reveals them, a click ripples them. -->
+    <GlyphField />
 
-    <!-- Intro (633:8860) -->
-    <section class="intro">
-      <div class="intro-left">
-        <p class="intro-lede" data-split>I don’t box myself into a niche. Give me a problem, and I’ll figure it out.</p>
-        <dl class="intro-details" data-stagger>
-          <div>
-            <dt>Experience</dt>
-            <dd class="dd-strong">5 years</dd>
-          </div>
-          <div>
-            <dt>Areas I work across</dt>
-            <dd>Product strategy · UX research · Interaction design · UI design · Prototyping · No-code development</dd>
-          </div>
-          <div>
-            <dt>Products &amp; environments</dt>
-            <dd>Mobile · Web · Tablet · Connected appliances · Early-stage startups · Enterprise</dd>
-          </div>
-        </dl>
-      </div>
-      <ol class="timeline tl-desk" data-stagger aria-label="Projects">
-        {timeline.map(([year, name, desc]) => (
-          <li class="row">
-            <span class="row-year">{year}</span>
-            <span class="row-name">{name}</span>
-            <span class="row-desc">{desc}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
-
-    <!-- Detailed case studies: the three written ones as a stack of panels (CaseStack). -->
-    <section class="block" id="work" aria-labelledby="h-case">
-      <h2 class="h-sec h-case" id="h-case" data-split>Detailed case studies</h2>
-      <CaseStack />
-    </section>
-
-    <!-- Ongoing projects, two to a row. -->
-    <section class="block" aria-labelledby="h-now">
-      <h2 class="h-sec h-more" id="h-now" data-split>Currently working on</h2>
-      <div class="now" data-stagger>
-        <WorkCard
-          title="Pet tracker app + wearable" meta="VEYRA • Ongoing 2026" href="/work/veyra" ai tools={VEYRA_TOOLS}
-          alt="VEYRA app home: Champa is home" poster={caseVeyra} w={886} h={497.5}
-          video="/videos/home/veyra.mp4" rect={{ x: 337, y: 124.32, w: 211, h: 444, r: 41 }}
-        />
-        <WorkCard
-          title="Website redesign" meta="GobbleCube • Ongoing 2026" ai tools={GOBBLECUBE_TOOLS}
-          alt="GobbleCube home page: a glowing data cube under The Agentic Growth OS Behind the Top 1% CPG Brands" poster={caseGobblecube} w={886} h={497.5}
-          video="/videos/home/gobblecube.mp4" rect={{ x: 83, y: 104, w: 720, h: 405, r: 14 }}
-        />
-      </div>
-    </section>
-
-    <!-- More work (633:9100 + 633:9104) -->
-    <section class="block" aria-labelledby="h-more">
-      <h2 class="h-sec h-more" id="h-more" data-split>More work...</h2>
-      <div class="grid grid-more">
-        <div class="col col-l" data-stagger>
-          <WorkCard
-            title="Coffee machine spec management"
-            alt="Keurig alta screen in an oval frame over clouds" poster={l1} w={886} h={497.5}
-            video="/videos/home/l1.mp4" rect={{ x: 310, y: 26.005, w: 266, h: 444, r: 136 }}
-          />
-          <WorkCard
-            title="eVTOL dashboard, tablet system design"
-            alt="ORION eVTOL management and details screens on two iPads" poster={l2} w={888} h={555}
-          />
-          <WorkCard
-            title="Yucatan web explorations"
-            alt="A 3D carousel of fashion editorial pages" poster={l3} w={886} h={497.5}
-            video="/videos/home/l3.mp4" rect={{ x: -32, y: 21.73, w: 950.438, h: 453.909 }}
-          />
-          <WorkCard
-            title="eVTOL dashboard, desktop"
-            alt="ORION desktop dashboard: Good morning, Jane" poster={l4} w={886} h={553}
-            video="/videos/home/l4.mp4" rect={{ x: -110, y: -54, w: 1105, h: 621 }}
-          />
-          <WorkCard
-            title="Portfolio exploration" tools={PORTFOLIO_TOOLS}
-            alt="Design Police Dept site with a red portrait" poster={l5} w={888} h={499.5}
-            video="/videos/home/l5.mp4" rect={{ x: -13, y: -47, w: 914.59, h: 594 }} clip={{ x: 1, y: 1, w: 886, h: 497.5 }}
-          />
-          <!-- Figma 755:24556 (931 x 1329), shown whole on its white ground in a 16:10 card. -->
-          <WorkCard
-            title="Prosthetic Hand Research Project" tools={PROSTHETIC_HAND_TOOLS}
-            alt="A prosthetic arm with a slim smart band on the wrist showing 55% charged" w={888} h={555} bg="#fffffd" border
-          >
-            <span slot="overlay" class="ov arm" style="--x:250.3;--y:1;--w:387.4;--h:553">
-              <Image src={l7} alt="" width={388} densities={[1, 2]} format="webp" quality={90} loading="lazy" />
-            </span>
-          </WorkCard>
-          <WorkCard
-            title="Reborn Goods platform design" ai tools={REBORN_GOODS_TOOLS}
-            alt="We find the right people to build your brand: a platform home page" poster={l6} w={888} h={555}
-            video="/videos/home/l6.mp4" rect={{ x: 0, y: -0.27, w: 896, h: 563 }} clip={{ x: 1, y: 1, w: 886, h: 553 }}
-          />
-          <!-- Figma 783:10416: an ambient recording behind the display. -->
-          <WorkCard
-            title="JennAir Oven"
-            alt="A double oven clock display: 12:40 over smoke, with upper and lower oven buttons" poster={r9} w={888} h={621.59}
-            video="/videos/home/r9.mp4" rect={{ x: 124, y: -206.27, w: 640, h: 1034 }} rotate={90} clip={{ x: 1, y: 1, w: 886, h: 619.59 }}
-          >
-            <span slot="overlay" class="ov oven-clock" style="--x:36;--y:182.99;--w:815;--h:255.45">
-              <Image src={r9Clock} alt="" width={815} densities={[1, 2]} format="webp" quality={90} loading="lazy" />
-            </span>
-          </WorkCard>
-          <!-- Figma 787:10504 -->
-          <WorkCard
-            title="Identity Labs" ai tools={IDENTITY_LABS_TOOLS}
-            alt="Identity Labs: a post breakdown over a row of postage stamps" poster={l8} w={888} h={555}
-            video="/videos/home/l8.mp4" rect={{ x: 0, y: -0.77, w: 896, h: 557 }} clip={{ x: 1, y: 1, w: 886, h: 553 }}
-          />
-        </div>
-        <div class="col col-r" data-stagger>
-          <WorkCard title="Google Maps study" tools={GOOGLE_MAPS_TOOLS} popup={MAPS_POPUP} alt="A map-pin logo filled with a flowing rainbow gradient" w={886} h={553} bg="#fafcfd">
-            <span slot="overlay" class="ov pin-bg" style="--x:-8.86;--y:-5.53;--w:903.72;--h:564.06"></span>
-            <span slot="overlay" class="ov pin" style={`--x:324;--y:157;--w:239;--h:239;--mask:url(${pinMask.src})`}>
-              <span class="pin-flow"></span>
-            </span>
-          </WorkCard>
-          <WorkCard
-            title="Yucatan UI/UX & CGI website" popup={YUCATAN_POPUP}
-            alt="The Yucatan website on a laptop: a shirt and trousers to configure" poster={r2} w={888} h={621.59}
-            video="/videos/home/r2.mp4" rect={{ x: -59, y: 39.23, w: 1007, h: 544 }} clip={{ x: 1, y: 1, w: 886, h: 619.59 }}
-          />
-          <WorkCard
-            title="Titan 4 microwave oven, with the China team"
-            alt="A microwave control panel: Enter cup, 00:02" poster={r3} w={888} h={621.59}
-            video="/videos/home/r3.mp4" rect={{ x: 221, y: 59, w: 445, h: 641, r: 48 }} clip={{ x: 1, y: 1, w: 886, h: 619.59 }}
-          />
-          <WorkCard
-            title="Identity Labs" ai tools={IDENTITY_LABS_TOOLS}
-            alt="A hero over soft clouds: world's first content science lab" poster={r4} w={888} h={499.5}
-            video="/videos/home/r4.mp4" rect={{ x: -20.64, y: -66.95, w: 913.286, h: 634 }} clip={{ x: 1, y: 1, w: 886, h: 497.5 }}
-          />
-          <WorkCard title="Vetted badge" ai tools={REBORN_GOODS_TOOLS} alt="A bronze Reborn Goods Vetted coin turning" w={888} h={555} bg="#958073" border>
-            <img slot="overlay" class="ov ring" style="--x:251;--y:85.22;--w:385;--h:385" src="/videos/home/r5-ring.webp?v=2" alt="" loading="lazy" decoding="async" />
-          </WorkCard>
-          <!-- Figma 755:24578: an ambient recording (Luminosity blend, baked into hand.mp4) behind two phones. -->
-          <WorkCard
-            title="Prosthetic Hand Research Project" tools={PROSTHETIC_HAND_TOOLS}
-            alt="Bio Arm Pro app: the grip gallery and the arm's home screen on two phones" poster={r7} w={903.72} h={631.99}
-            video="/videos/home/hand.mp4" rect={{ x: 97, y: -222, w: 649, h: 1077 }} rotate={90}
-          >
-            <span slot="overlay" class="ov hand-phone" style="--x:466;--y:-164;--w:458;--h:959">
-              <Image src={r7Phone} alt="" width={384} densities={[1, 2]} format="webp" quality={90} loading="lazy" />
-            </span>
-            <span slot="overlay" class="ov hand-grips" style="--x:105;--y:120;--w:347.059;--h:726">
-              <Image src={r7Grips} alt="" width={402} densities={[1, 2]} format="webp" quality={90} loading="lazy" />
-            </span>
-          </WorkCard>
-          <WorkCard
-            title="Identity Labs" ai tools={IDENTITY_LABS_TOOLS}
-            alt="Identity Labs: the science of viral posts" poster={r6} w={888} h={499.5}
-            video="/videos/home/r6.mp4" rect={{ x: -24, y: -27, w: 936, h: 597 }} clip={{ x: 1, y: 1, w: 886, h: 497.5 }}
-          />
-          <!-- Figma 789:10642 -->
-          <WorkCard
-            title="Whirlpool G45 Project"
-            alt="An appliance display showing 4:20 and a photo of cupcakes" poster={r8} w={888} h={555}
-            video="/videos/home/r8.mp4" rect={{ x: 69.5, y: 130.71, w: 748, h: 294 }}
-          />
-        </div>
-      </div>
-    </section>
-
-    <!-- In the arsenal (633:9193 + 674:18567) -->
-    <section class="block" aria-labelledby="h-arsenal">
-      <h2 class="h-sec h-more" id="h-arsenal" data-split>In the arsenal...</h2>
-      <div class="arsenal">
-        <div class="ars-grid" data-stagger>
-          {arsenal.map(({ title, tools }) => (
-            <div class="ars-card">
-              <h3 class="ars-title">{title}</h3>
-              <ul class="ars-tools">
-                {tools.map(({ name, logo }) => (
-                  <li class="ars-tool">
-                    <span class="ars-logo">
-                      {logo ? <img src={logo.src} alt="" width="28" height="28" loading="lazy" decoding="async" /> : name[0]}
-                    </span>
-                    {name}
-                  </li>
-                ))}
-              </ul>
+    <div class="layout">
+      <!-- Left: who I am, fixed while the work scrolls past (after jordigarreta.com project pages). -->
+      <aside class="side" aria-label="About Kavita">
+        <div class="side-top">
+          <h1 class="visually-hidden">Kavita Tewari, product designer</h1>
+          <dl class="info" data-stagger>
+            <div>
+              <dt>Interaction / Product / UI UX designer</dt>
+              <dd>I don’t box myself into a niche. Curious about technology, how people interact, and what else we could do with it.</dd>
             </div>
-          ))}
+            <div>
+              <dt>Experience</dt>
+              <dd>5 years</dd>
+            </div>
+            <div>
+              <dt>Of course, AI is in the skill suite, but</dt>
+              <dd>Product strategy, UX research, interaction design, UI design, prototyping, no-code development, creative thinking &amp; direction, motion, storytelling</dd>
+            </div>
+            <div>
+              <dt>Products &amp; environments</dt>
+              <dd>Mobile, web, tablet, connected appliances, early-stage startups, enterprise</dd>
+            </div>
+          </dl>
         </div>
+        <div class="side-bottom">
+          <nav class="index" aria-label="On this page">
+            {sections.map(([id, label]) => (
+              <a href={`#${id}`} data-index={id}><span class="box" aria-hidden="true">[ ]</span>{label}</a>
+            ))}
+          </nav>
+          <div class="contact">
+            <a class="bracket ico" href={LINKEDIN_URL} target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0A66C2" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+              [LinkedIn]
+            </a>
+            <a class="bracket ico" href={`mailto:${EMAIL}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/></svg>
+              [Email]
+            </a>
+          </div>
+        </div>
+      </aside>
+
+      <div class="feed">
+        <!-- Detailed case studies: the three written ones, big, as a stack of panels (CaseStack). -->
+        <section class="block" id="work" aria-labelledby="h-case">
+          <h2 class="sec" id="h-case"><span class="sec-n">01</span>Detailed case studies</h2>
+          <CaseStack />
+        </section>
+
+        <section class="block" id="now" aria-labelledby="h-now">
+          <h2 class="sec" id="h-now"><span class="sec-n">02</span>Currently working on</h2>
+          <Carousel label="Currently working on">
+            <div>
+              <WorkCard
+                title="Website redesign" meta="GobbleCube • Ongoing 2026" ai tools={GOBBLECUBE_TOOLS}
+                alt="GobbleCube home page: a glowing data cube under The Agentic Growth OS Behind the Top 1% CPG Brands" poster={caseGobblecube} w={886} h={497.5}
+                video="/videos/home/gobblecube.mp4" rect={{ x: 83, y: 104, w: 720, h: 405, r: 14 }}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="Pet tracker app + wearable" meta="VEYRA • Ongoing 2026" href="/work/veyra" ai tools={VEYRA_TOOLS}
+                alt="VEYRA app home: Champa is home" poster={caseVeyra} w={886} h={497.5}
+                video="/videos/home/veyra.mp4" rect={{ x: 337, y: 124.32, w: 211, h: 444, r: 41 }}
+              />
+            </div>
+          </Carousel>
+        </section>
+
+        <section class="block" id="more" aria-labelledby="h-more">
+          <h2 class="sec" id="h-more"><span class="sec-n">03</span>More work</h2>
+          <Carousel label="More work">
+            <div>
+              <WorkCard title="Google Maps study" tools={GOOGLE_MAPS_TOOLS} popup={MAPS_POPUP} alt="A map-pin logo filled with a flowing rainbow gradient" w={886} h={553} bg="#fafcfd">
+                <span slot="overlay" class="ov pin-bg" style="--x:-8.86;--y:-5.53;--w:903.72;--h:564.06"></span>
+                <span slot="overlay" class="ov pin" style={`--x:324;--y:157;--w:239;--h:239;--mask:url(${pinMask.src})`}>
+                  <span class="pin-flow"></span>
+                </span>
+              </WorkCard>
+            </div>
+            <div>
+              <WorkCard
+                title="Coffee machine spec management"
+                alt="Keurig alta screen in an oval frame over clouds" poster={l1} w={886} h={497.5}
+                video="/videos/home/l1.mp4" rect={{ x: 310, y: 26.005, w: 266, h: 444, r: 136 }}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="Yucatan UI/UX & CGI website" popup={YUCATAN_POPUP}
+                alt="The Yucatan website on a laptop: a shirt and trousers to configure" poster={r2} w={888} h={621.59}
+                video="/videos/home/r2.mp4" rect={{ x: -59, y: 39.23, w: 1007, h: 544 }} clip={{ x: 1, y: 1, w: 886, h: 619.59 }}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="eVTOL dashboard, tablet system design"
+                alt="ORION eVTOL management and details screens on two iPads" poster={l2} w={888} h={555}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="Titan 4 microwave oven, with the China team"
+                alt="A microwave control panel: Enter cup, 00:02" poster={r3} w={888} h={621.59}
+                video="/videos/home/r3.mp4" rect={{ x: 221, y: 59, w: 445, h: 641, r: 48 }} clip={{ x: 1, y: 1, w: 886, h: 619.59 }}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="Yucatan web explorations"
+                alt="A 3D carousel of fashion editorial pages" poster={l3} w={886} h={497.5}
+                video="/videos/home/l3.mp4" rect={{ x: -32, y: 21.73, w: 950.438, h: 453.909 }}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="Identity Labs" ai tools={IDENTITY_LABS_TOOLS}
+                alt="A hero over soft clouds: world's first content science lab" poster={r4} w={888} h={499.5}
+                video="/videos/home/r4.mp4" rect={{ x: -20.64, y: -66.95, w: 913.286, h: 634 }} clip={{ x: 1, y: 1, w: 886, h: 497.5 }}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="eVTOL dashboard, desktop"
+                alt="ORION desktop dashboard: Good morning, Jane" poster={l4} w={886} h={553}
+                video="/videos/home/l4.mp4" rect={{ x: -110, y: -54, w: 1105, h: 621 }}
+              />
+            </div>
+            <div>
+              <WorkCard title="Vetted badge" ai tools={REBORN_GOODS_TOOLS} alt="A bronze Reborn Goods Vetted coin turning" w={888} h={555} bg="#958073" border>
+                <img slot="overlay" class="ov ring" style="--x:251;--y:85.22;--w:385;--h:385" src="/videos/home/r5-ring.webp?v=2" alt="" loading="lazy" decoding="async" />
+              </WorkCard>
+            </div>
+            <div>
+              <WorkCard
+                title="Portfolio exploration" tools={PORTFOLIO_TOOLS}
+                alt="Design Police Dept site with a red portrait" poster={l5} w={888} h={499.5}
+                video="/videos/home/l5.mp4" rect={{ x: -13, y: -47, w: 914.59, h: 594 }} clip={{ x: 1, y: 1, w: 886, h: 497.5 }}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="Prosthetic Hand Research Project" tools={PROSTHETIC_HAND_TOOLS}
+                alt="Bio Arm Pro app: the grip gallery and the arm's home screen on two phones" poster={r7} w={903.72} h={631.99}
+                video="/videos/home/hand.mp4" rect={{ x: 97, y: -222, w: 649, h: 1077 }} rotate={90}
+              >
+                <span slot="overlay" class="ov hand-phone" style="--x:466;--y:-164;--w:458;--h:959">
+                  <Image src={r7Phone} alt="" width={384} densities={[1, 2]} format="webp" quality={90} loading="lazy" />
+                </span>
+                <span slot="overlay" class="ov hand-grips" style="--x:105;--y:120;--w:347.059;--h:726">
+                  <Image src={r7Grips} alt="" width={402} densities={[1, 2]} format="webp" quality={90} loading="lazy" />
+                </span>
+              </WorkCard>
+            </div>
+            <div>
+              <WorkCard
+                title="Prosthetic Hand Research Project" tools={PROSTHETIC_HAND_TOOLS}
+                alt="A prosthetic arm with a slim smart band on the wrist showing 55% charged" w={888} h={555} bg="#fffffd" border
+              >
+                <span slot="overlay" class="ov arm" style="--x:250.3;--y:1;--w:387.4;--h:553">
+                  <Image src={l7} alt="" width={388} densities={[1, 2]} format="webp" quality={90} loading="lazy" />
+                </span>
+              </WorkCard>
+            </div>
+            <div>
+              <WorkCard
+                title="Identity Labs" ai tools={IDENTITY_LABS_TOOLS}
+                alt="Identity Labs: the science of viral posts" poster={r6} w={888} h={499.5}
+                video="/videos/home/r6.mp4" rect={{ x: -24, y: -27, w: 936, h: 597 }} clip={{ x: 1, y: 1, w: 886, h: 497.5 }}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="Reborn Goods platform design" ai tools={REBORN_GOODS_TOOLS}
+                alt="We find the right people to build your brand: a platform home page" poster={l6} w={888} h={555}
+                video="/videos/home/l6.mp4" rect={{ x: 0, y: -0.27, w: 896, h: 563 }} clip={{ x: 1, y: 1, w: 886, h: 553 }}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="JennAir Oven"
+                alt="A double oven clock display: 12:40 over smoke, with upper and lower oven buttons" poster={r9} w={888} h={621.59}
+                video="/videos/home/r9.mp4" rect={{ x: 124, y: -206.27, w: 640, h: 1034 }} rotate={90} clip={{ x: 1, y: 1, w: 886, h: 619.59 }}
+              >
+                <span slot="overlay" class="ov oven-clock" style="--x:36;--y:182.99;--w:815;--h:255.45">
+                  <Image src={r9Clock} alt="" width={815} densities={[1, 2]} format="webp" quality={90} loading="lazy" />
+                </span>
+              </WorkCard>
+            </div>
+            <div>
+              <WorkCard
+                title="Whirlpool G45 Project"
+                alt="An appliance display showing 4:20 and a photo of cupcakes" poster={r8} w={888} h={555}
+                video="/videos/home/r8.mp4" rect={{ x: 69.5, y: 130.71, w: 748, h: 294 }}
+              />
+            </div>
+            <div>
+              <WorkCard
+                title="Identity Labs" ai tools={IDENTITY_LABS_TOOLS}
+                alt="Identity Labs: a post breakdown over a row of postage stamps" poster={l8} w={888} h={555}
+                video="/videos/home/l8.mp4" rect={{ x: 0, y: -0.77, w: 896, h: 557 }} clip={{ x: 1, y: 1, w: 886, h: 553 }}
+              />
+            </div>
+          </Carousel>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- Full width like the project list below it. -->
+    <section class="block full arsenal" id="arsenal" aria-labelledby="h-arsenal">
+      <h2 class="sec" id="h-arsenal"><span class="sec-n">04</span>In the arsenal</h2>
+      <!-- One moving strip per category; the second half of each track repeats the first so the loop is seamless. -->
+      <div class="ars">
+        {arsenal.map(({ title, tools }, r) => {
+          const half = Array.from({ length: Math.ceil(8 / tools.length) }, () => tools).flat();
+          return (
+            <div class="ars-row">
+              <h3 class="ars-cat">{title}</h3>
+              <div class="ars-strip">
+                <div class:list={['ars-track', { rev: r % 2 === 1 }]} style={`--dur:${half.length * 4}s`}>
+                  {[0, 1].map((copy) => (
+                    <ul class="ars-tools" aria-hidden={copy === 1 ? 'true' : undefined}>
+                      {half.map(({ name, logo }) => (
+                        <li class="ars-tool">
+                          <span class="ars-logo">
+                            {logo ? <img src={logo.src} alt="" width="22" height="22" loading="lazy" decoding="async" /> : name[0]}
+                          </span>
+                          {name}
+                        </li>
+                      ))}
+                    </ul>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </section>
 
-    <!-- Phones only: the project timeline moves below the work and the arsenal. -->
-    <section class="block tl-mobile" aria-labelledby="h-projects">
-      <h2 class="tl-label" id="h-projects">Projects</h2>
-      <ol class="timeline" data-stagger>
-        {timeline.map(([year, name, desc]) => (
-          <li class="row">
-            <span class="row-year">{year}</span>
-            <span class="row-name">{name}</span>
-            <span class="row-desc">{desc}</span>
-          </li>
-        ))}
+    <!-- Full width, under everything, like the project list on jordigarreta.com. -->
+    <section class="block projects" id="projects" aria-labelledby="h-projects">
+      <h2 class="sec" id="h-projects"><span class="sec-n">05</span>Projects over the years</h2>
+      <ol class="timeline">
+        {timeline.map(([year, name, desc], i) => {
+          const [kind, ...rest] = desc.split(' · ');
+          return (
+            <li class="row" data-preview={previews[name]}>
+              <span class="row-n">{String(i + 1).padStart(2, '0')}</span>
+              <span class="row-name">{name}</span>
+              <span class="row-kind">{kind}</span>
+              <span class="row-desc">{rest.join(' · ')}</span>
+              <span class="row-year">{year}</span>
+            </li>
+          );
+        })}
       </ol>
+      <div class="pv" aria-hidden="true">
+        <img class="pv-img" alt="" decoding="async" />
+        <video class="pv-vid" muted loop playsinline preload="none"></video>
+      </div>
     </section>
   </main>
 
@@ -305,104 +411,181 @@ const timeline = [
   <DeckDialog />
 </Base>
 
+<script>
+  // Project list hover preview (mouse, wide screens).
+  const pv = document.querySelector<HTMLElement>('.pv');
+  if (pv && matchMedia('(hover: hover)').matches) {
+    const img = pv.querySelector('img')!;
+    const vid = pv.querySelector('video')!;
+    let current = '';
+    const hide = () => { pv.classList.remove('on'); vid.pause(); };
+    for (const row of document.querySelectorAll<HTMLElement>('.row[data-preview]')) {
+      row.addEventListener('mouseenter', () => {
+        if (innerWidth < 1000) return;
+        const raw = row.dataset.preview!;
+        const d = JSON.parse(raw);
+        if (current !== raw) {
+          current = raw;
+          pv.style.setProperty('--ratio', d.ratio);
+          img.src = d.img;
+          vid.pause();
+          vid.classList.remove('on');
+          if (d.video && d.box) {
+            Object.assign(vid.style, { left: d.box.left, top: d.box.top, width: d.box.width, height: d.box.height, borderRadius: `${d.box.radius}cqw` });
+            if (vid.getAttribute('src') !== d.video) vid.src = d.video;
+          }
+        }
+        if (d.video && d.box) vid.play().then(() => { if (current === raw) vid.classList.add('on'); }).catch(() => {});
+        pv.classList.add('on');
+      });
+      row.addEventListener('mouseleave', hide);
+    }
+  }
+
+  // Bottom-left index: mark the section in view, like [·] on jordigarreta.com.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-index]')];
+  const mark = (id: string) => links.forEach((a) => {
+    const on = a.dataset.index === id;
+    a.classList.toggle('on', on);
+    a.querySelector('.box')!.textContent = on ? '[·]' : '[ ]';
+  });
+  if (links.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) mark(e.target.id);
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    links.forEach((a) => { const el = document.getElementById(a.dataset.index!); if (el) io.observe(el); });
+    mark(links[0].dataset.index!);
+  }
+</script>
+
 <style>
-  /* ---------- Page column ---------- */
-  .home {
-    max-width: calc(1200px + 120px);
-    margin: 0 auto;
-    padding: 24px 60px 0;
+  /* ---------- Page: a soft, pearly light ground behind everything (no colour blobs) ---------- */
+  .home { --side: 324px; --nav-h: 52px; }
+  .home::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(1100px 700px at 12% -8%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 62%),
+      radial-gradient(900px 700px at 105% 105%, rgba(220, 226, 234, 0.85), rgba(220, 226, 234, 0) 62%),
+      linear-gradient(165deg, #f6f7f9 0%, #ebeef2 55%, #f3f2f4 100%);
+    pointer-events: none;
   }
 
-
-  /* ---------- Intro ---------- */
-  .intro {
+  .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: var(--side) minmax(0, 1fr);
     column-gap: 24px;
-    align-items: start;
-    /* The first screen ends just below the 6th project (PeakPause): the wordmark ends 581px down
-       and the opening line → 6th project band is 202px, so the gap above takes what’s left of the
-       screen (at least 64px on short screens). Everything below shows as you scroll. */
-    padding: max(64px, calc(100vh - 785px)) 0 120px;
+    padding: 0 24px;
   }
-  .intro-left { display: flex; flex-direction: column; gap: 24px; }
-  .intro-lede {
-    max-width: 559px;
-    font-family: var(--font-display);
-    font-size: 36px;
-    line-height: 40px;
-    letter-spacing: -1.4px;
-    color: #1e2b3a;
-  }
-  .intro-details { display: flex; flex-direction: column; gap: 28px; margin: 0; padding-top: 20px; }
-  .intro-details div { display: flex; flex-direction: column; gap: 8px; }
-  .intro-details dt {
+
+  /* ---------- Left column: small mono caps, like the reference ---------- */
+  .side {
+    position: sticky;
+    top: var(--nav-h);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 40px;
+    height: calc(100svh - var(--nav-h));
+    padding: 28px 0 24px;
     font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 20px;
+    font-size: 12px;
+    line-height: 17px;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
-    color: rgba(50, 64, 79, 0.5);
+    color: var(--ink);
   }
-  .intro-details dd {
-    max-width: 640px;
-    margin: 0;
-    font-size: 17px;
-    line-height: 25.5px;
-    letter-spacing: -0.34px;
-    color: rgba(50, 64, 79, 0.8);
+  .info { display: flex; flex-direction: column; gap: 22px; margin: 0; }
+  .info dt { color: var(--muted); }
+  .info dd { margin: 2px 0 0; max-width: 300px; text-wrap: pretty; }
+  .bracket { color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .bracket:hover { color: #000; text-decoration: underline; text-underline-offset: 3px; }
+  .side-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .index { display: flex; flex-direction: column; }
+  .index a { color: var(--muted); text-decoration: none; transition: color 0.2s ease; }
+  .index a:hover, .index a.on { color: var(--ink); }
+  .box { display: inline-block; width: 4ch; white-space: pre; }
+  .contact { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .ico { display: inline-flex; align-items: center; gap: 7px; }
+  .ico svg { flex: none; width: 12px; height: 12px; }
+
+  /* ---------- Work ---------- */
+  .feed {
+    container-type: inline-size;
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 28px 0 120px;
   }
-  .intro-details dd.dd-strong { color: #32404f; }
-  .timeline { display: flex; flex-direction: column; gap: 4px; }
-  .tl-mobile { display: none; }
-  .tl-label {
+  .block { scroll-margin-top: calc(var(--nav-h) + 12px); }
+  .block + .block { margin-top: 112px; }
+  .sec {
+    display: flex;
+    gap: 16px;
     margin-bottom: 20px;
     font-family: var(--font-mono);
     font-weight: 400;
-    font-size: 13px;
-    line-height: 20px;
+    font-size: 12px;
+    line-height: 17px;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
-    color: rgba(50, 64, 79, 0.5);
-  }
-  /* On the 1200px column the timeline has ~588px, so rows wrap rather than run on one line. */
-  .row {
-    display: grid;
-    grid-template-columns: 68px minmax(120px, 0.9fr) 1.6fr;
-    column-gap: 8px;
-    min-height: 24px;
-    font-size: 15px;
-    line-height: 22.5px;
-  }
-  .row-year {
-    margin-top: -0.75px;
-    font-family: var(--font-mono);
-    text-transform: uppercase;
-    color: rgba(50, 64, 79, 0.58);
-  }
-  .row-name { color: var(--ink); }
-  .row-desc { margin-top: -0.75px; color: rgba(50, 64, 79, 0.58); text-wrap: pretty; }
-
-  .block { scroll-margin-top: 40px; }
-
-  /* ---------- Section headings ---------- */
-  .h-sec {
-    max-width: 729px;
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: 40px;
-    line-height: 44px;
-    letter-spacing: -1.6px;
     color: var(--ink);
   }
-  /* "Detailed case studies": 23 top, 12.81 + 32 below */
-  .h-case { padding: 23px 0 44.81px; }
-  /* "More work..." / "In the arsenal...": sits 109px into a 177px block, 24 below */
-  .h-more { padding: 109px 0 24px; }
+  .sec-n { color: var(--muted); }
 
-  /* ---------- Card grids ---------- */
-  .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-items: start; }
-  .col { display: flex; flex-direction: column; min-width: 0; }
-  .now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
-  .grid-more .col { gap: 24px; }
+  /* Projects over the years */
+  /* Mono rows like jordigarreta.com's project list: number, name, kind, details, year. */
+  .full { padding: 0 24px; }
+  .arsenal { padding-top: 120px; }
+  .arsenal + .projects { margin-top: 0; padding-top: 112px; }
+  .projects { padding: 120px 24px 140px; }
+  .projects .sec { margin-bottom: 16px; }
+  .timeline { margin: 0; padding: 0; list-style: none; }
+  .row {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.5fr) 80px;
+    column-gap: 24px;
+    padding: 10px 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 17px;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .row-n { padding-left: 24px; color: var(--muted); }
+  .projects { position: relative; }
+  .timeline { position: relative; z-index: 1; }
+  /* Hover: a soft band across the row, and the project's poster/video floats over the list. */
+  @media (hover: hover) and (min-width: 1000px) {
+    .row { margin: 0 -24px; padding-left: 24px; padding-right: 24px; transition: background 0.2s ease; }
+    .row:hover { background: rgba(255, 255, 255, 0.6); }
+  }
+  .pv {
+    position: fixed;
+    left: 54%;
+    top: 50%;
+    z-index: 0;
+    width: min(38vw, 620px);
+    aspect-ratio: var(--ratio, 16 / 10);
+    overflow: hidden;
+    border-radius: 6px;
+    background: #e9edf1;
+    box-shadow: 0 20px 60px -20px rgba(30, 43, 58, 0.35);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.97);
+    transition: opacity 0.25s ease, transform 0.35s var(--ease-out, ease);
+    container-type: inline-size;
+  }
+  .pv.on { opacity: 1; transform: translate(-50%, -50%); }
+  .pv-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pv-vid { position: absolute; display: none; object-fit: cover; }
+  .pv-vid.on { display: block; }
+  .row-year { text-align: right; }
+  .row-kind, .row-desc { text-wrap: pretty; }
 
   /* Whirlpool logo over the cooktop video: Figma crop of a square image */
   .ov-logo { overflow: hidden; }
@@ -432,119 +615,87 @@ const timeline = [
   .hand-grips { overflow: hidden; border-radius: calc(62.853 * 100cqw / var(--W)); }
   .hand-grips :global(img) { position: absolute; left: -2.62%; top: 0; width: 105.51%; height: 100.88%; max-width: none; }
 
-  /* ---------- Arsenal ---------- */
-  .arsenal { padding: 40px 0 160px; }
-  .ars-grid {
+  /* ---------- Arsenal: plain rows, each a slow moving strip of tools ---------- */
+  .ars { border-top: 1px solid rgba(50, 64, 79, 0.1); }
+  .ars-row {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-  }
-  /* Clear white glass, lying flat: a hairline edge, a bright inner rim and a faint sheen. No shadow.
-     On hover the light glides across the pane and the edge firms up; the card itself stays put. */
-  .ars-card {
-    position: relative;
-    isolation: isolate;
-    padding: 22px 24px 26px;
-    border-radius: 20px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(240, 243, 248, 0.7));
-  }
-  .ars-card::before,
-  .ars-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-  }
-  .ars-card::before {
-    background:
-      linear-gradient(115deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 62%) 58% 0 / 250% 100% no-repeat;
-    transition: background-position 0.9s var(--ease-out, ease);
-  }
-  .ars-card::after {
-    box-shadow: inset 0 0 0 1px rgba(50, 64, 79, 0.09), inset 0 0 0 2px rgba(255, 255, 255, 0.9);
-    transition: box-shadow 0.35s ease;
-  }
-  @media (hover: hover) {
-    .ars-card:hover::before { background-position: 12% 0; }
-    .ars-card:hover::after { box-shadow: inset 0 0 0 1px rgba(50, 64, 79, 0.24), inset 0 0 0 2px rgba(255, 255, 255, 0.9); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .ars-card::before { transition: none; }
-  }
-  .ars-title {
-    font-family: var(--font-display);
-    font-size: 22px;
-    font-weight: 400;
-    line-height: 28px;
-    letter-spacing: -0.44px;
-    color: var(--ink);
-  }
-  .ars-tools { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
-  .ars-tool {
-    display: flex;
+    grid-template-columns: 160px minmax(0, 1fr);
     align-items: center;
-    gap: 12px;
-    font-family: var(--font-inter);
-    font-size: 15px;
-    line-height: 22px;
-    letter-spacing: -0.2px;
-    color: rgba(50, 64, 79, 0.9);
+    column-gap: 24px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(50, 64, 79, 0.1);
   }
+  .ars-cat,
+  .ars-tool {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 12px;
+    line-height: 17px;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+  .ars-cat { color: var(--muted); }
+  .ars-strip {
+    overflow: hidden;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .ars-track { display: flex; width: max-content; animation: ars-move var(--dur) linear infinite; }
+  .ars-track.rev { animation-direction: reverse; }
+  .ars-strip:hover .ars-track { animation-play-state: paused; }
+  @keyframes ars-move { to { transform: translateX(-50%); } }
+  .ars-tools { display: flex; margin: 0; padding: 0; list-style: none; }
+  .ars-tool { display: flex; align-items: center; gap: 10px; padding-right: 40px; white-space: nowrap; color: var(--ink); }
   .ars-logo {
     display: grid;
     place-items: center;
     flex: none;
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
     overflow: hidden;
-    border-radius: 7px;
-    background: #fff;
-    box-shadow: 0 0 0 1px rgba(50, 64, 79, 0.1);
-    font-family: var(--font-mono);
-    font-size: 13px;
+    border-radius: 6px;
     color: var(--ink);
-    transition: transform 0.25s var(--ease-out, ease);
   }
   .ars-logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .ars-tool:hover .ars-logo { transform: translateY(-2px); }
+  @media (prefers-reduced-motion: reduce) {
+    .ars-track { animation: none; }
+    .ars-tools[aria-hidden] { display: none; }
+    .ars-tools { flex-wrap: wrap; row-gap: 10px; }
+  }
 
   /* ---------- Smaller screens ---------- */
-  @media (max-width: 1199px) {
-    .intro { grid-template-columns: 1fr; padding: 88px 0 96px; row-gap: 56px; }
+  @media (max-width: 700px) {
+    .ars-row { grid-template-columns: 1fr; row-gap: 10px; }
   }
-  @media (max-width: 959px) {
-    .home { padding: 16px 24px 0; }
-    .h-case { padding: 16px 0 32px; }
-    .h-more { padding: 72px 0 24px; }
-    .arsenal { padding-bottom: 120px; }
+  /* Below 1000px the left column becomes the opening of the page. */
+  @media (max-width: 999px) {
+    .layout { grid-template-columns: minmax(0, 1fr); padding: 0 24px; }
+    .side { position: static; height: auto; padding: 32px 0 56px; gap: 28px; }
+    .info dd { max-width: 520px; }
+    .index { display: none; }
+    .side-bottom { justify-content: flex-start; }
+    .contact { flex-direction: row; gap: 16px; }
+    .feed { padding-top: 0; }
+    .block + .block { margin-top: 80px; }
   }
-  @media (max-width: 759px) {
-    .tl-desk { display: none; }
-    .tl-mobile { display: block; padding: 96px 0 120px; }
-    .grid, .now { grid-template-columns: 1fr; }
-    .now { gap: 40px; }
-    .arsenal { padding-bottom: 0; }
-    /* Two cards, then the third across the full width with its tools in two columns. */
-    .ars-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .ars-card:last-child { grid-column: 1 / -1; }
-    .ars-card { min-width: 0; padding: 16px 14px 18px; border-radius: 18px; }
-    .ars-title { font-size: 20px; line-height: 26px; }
-    .ars-tools { gap: 10px; margin-top: 12px; }
-    .ars-card:last-child .ars-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 36px; }
-    .ars-tool { gap: 8px; font-size: 14px; line-height: 18px; letter-spacing: -0.2px; }
-    .ars-logo { width: 24px; height: 24px; border-radius: 6px; }
-    .grid .col { gap: 40px !important; padding-bottom: 0 !important; }
-    .grid .col + .col { margin-top: 40px; }
-    .intro { padding: 56px 0 64px; row-gap: 40px; }
-    .intro-details dd { font-size: 16px; line-height: 24px; }
+  @media (max-width: 999px) {
+    .row { grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) 64px; column-gap: 16px; }
+    .row-n { padding-left: 0; }
+    .projects { padding: 80px 24px 100px; }
+    .arsenal { padding-top: 80px; }
+    .arsenal + .projects { padding-top: 72px; }
+  }
+  @media (max-width: 700px) {
+    .row { grid-template-columns: 32px minmax(0, 1fr) auto; row-gap: 2px; }
+    .row-kind, .row-desc { grid-column: 2; color: var(--muted); }
+    .row-desc:empty { display: none; }
+    .row-year { grid-column: 3; grid-row: 1; }
   }
   @media (max-width: 600px) {
-    .intro-lede { font-size: 28px; line-height: 32px; letter-spacing: -1px; }
-    .home { padding: 8px 16px 0; }
-    .row { grid-template-columns: 72px 1fr; row-gap: 0; padding-bottom: 6px; }
-    .row-year { white-space: nowrap; }
-    .row-desc { grid-column: 2; font-size: 14px; line-height: 20px; }
+    .projects { padding: 64px 16px 80px; }
+    .full { padding-left: 16px; padding-right: 16px; }
+    .arsenal { padding-top: 64px; }
+    .layout { padding: 0 16px; }
+    .side { padding: 24px 0 44px; }
   }
 </style>

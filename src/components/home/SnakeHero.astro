@@ -1,12 +1,12 @@
 ---
 // The home page hero: Snake, in the spirit of the old Nokia "Snake Xenia" — a dot-matrix LCD screen
-// with a score in thin LCD digits (0/5 during the gate), a Skip link, a dotted wall, a thin wiggly
+// with a score in thin LCD digits (0/3 during the gate), a Skip link, a dotted wall, a thin wiggly
 // snake, "+" food and a round dotted bonus blob. Dark pixels on a green LCD, like the phone.
 //   Before you play, the snake waits, still, under the start message and an arrow-keys icon.
 //   Play: arrow keys or WASD (only while the hero is on screen), or swipe on a phone; tap/click or any
 //   arrow to start. Walls and your own tail end the game; the best score is kept in the browser.
 // The gate: on a first visit (html.snake-gate, set in the home page's head) the game fills the screen
-// and nothing else shows until the visitor scores 5 points (one per food). Then the site fades in with
+// and nothing else shows until the visitor scores 3 points (one per food). Then the site fades in with
 // the chrome Kavita wordmark (TiltMark) as the hero, and the pass is remembered in this browser
 // ('snake-entered'), so returning visitors go straight to the site.
 // The page's h1 ("Kavita Tewari") stays for screen readers and search; the canvas is decoration.
@@ -14,7 +14,7 @@
 <div class="snake-hero" tabindex="0" aria-label="Snake game. Press an arrow key or tap to play.">
   <h1 class="snake-name">Kavita Tewari</h1>
   <canvas class="snake-canvas" aria-hidden="true"></canvas>
-  <button class="snake-skip" type="button">Skip</button>
+  <button class="snake-skip" type="button">Skip to site</button>
 </div>
 
 <style>
@@ -48,27 +48,18 @@
     touch-action: none;
     background: #97cf00;   /* the LCD green, so the screen is never blank while the game loads */
   }
-  /* Skip the gate: small and underlined, top right, in line with the score row. */
+  /* Skip the gate. The key itself is drawn on the LCD (a pixel box like the arrow keys, see skipKey);
+     this button is the invisible, clickable and focusable area over it. */
   .snake-skip {
     position: absolute;
-    top: 16px;
-    right: 16px;
-    padding: 6px;
-    margin: -6px;
+    padding: 0;
     border: 0;
     background: none;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 1;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    color: #1d2a0a;
+    color: transparent;
+    font-size: 1px;
     cursor: pointer;
   }
-  .snake-skip:hover { text-decoration-thickness: 2px; }
-  .snake-skip:focus-visible { outline: 2px solid #1d2a0a; outline-offset: 2px; }
+  .snake-skip:focus-visible { outline: 2px solid #1d2a0a; outline-offset: 3px; }
   .snake-name {
     position: absolute;
     width: 1px;
@@ -111,10 +102,11 @@
     // ---------- Layout ----------
     const root = document.documentElement;
     const gated = () => root.classList.contains('snake-gate');
-    const GOAL = 5;                             // points to enter
+    const GOAL = 3;                             // points to enter
     let W = 0, H = 0, dpr = 1, P = 3, m = 0;          // P: one LCD pixel in CSS px
     let COLS = 30, ROWS = 18;                   // board size in cells (a cell is 4×4 LCD pixels)
     let bx = 0, by = 0;                         // board origin
+    let skipX = 0, skipY = 0, skipHot = false;  // the drawn Skip key (CSS px) and its hover state
     function resize() {
       W = box!.clientWidth;
       H = box!.clientHeight;
@@ -129,11 +121,10 @@
       ROWS = Math.max(10, Math.floor((H - top - P * 6 - m) / cell));
       bx = Math.round((W - COLS * cell) / 2);
       by = Math.round(top + (H - top - ROWS * cell) / 2);
-      // Skip sits at the right end of the score row.
-      if (skip) {
-        skip.style.right = `${W - (bx + COLS * cell + 2 * P)}px`;
-        skip.style.top = `${P * 7.5 + m - skip.offsetHeight / 2}px`;
-      }
+      // Skip sits at the right end of the score row, its right edge on the wall's.
+      skipX = bx + COLS * cell + 2 * P - SKIP_W * P;
+      skipY = Math.round(P * 7.5 + m - (KEY * P) / 2);
+      if (skip) Object.assign(skip.style, { left: `${skipX}px`, top: `${skipY}px`, right: 'auto', width: `${SKIP_W * P}px`, height: `${KEY * P}px` });
       if (state === 'start') reset(true);
     }
 
@@ -204,6 +195,24 @@
       key(x + st, y, ARROW_U);
       key(x, y + st, ARROW_L); key(x + st, y + st, ARROW_D); key(x + 2 * st, y + st, ARROW_R);
     }
+    // The Skip key: the same outlined pixel box as the arrow keys, with SKIP and an arrow in the 5×7 font.
+    // On hover it fills in, like a pressed key.
+    const SKIP_LABEL = 'SKIP';
+    const SKIP_W = 3 + (SKIP_LABEL.length * 6 - 1) + 3 + 7 + 3;   // pad, text, gap, arrow, pad
+    function skipKey() {
+      const x = skipX, y = skipY, w = SKIP_W, h = KEY;
+      if (skipHot) {
+        for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) px(x + i * P, y + j * P);
+        ctx!.fillStyle = LCD;
+      }
+      if (!skipHot) for (let i = 1; i < w - 1; i++) { px(x + i * P, y); px(x + i * P, y + (h - 1) * P); }
+      if (!skipHot) for (let j = 1; j < h - 1; j++) { px(x, y + j * P); px(x + (w - 1) * P, y + j * P); }
+      text(SKIP_LABEL, x + 3 * P, y + 3 * P);
+      const ax = x + (3 + SKIP_LABEL.length * 6 + 3) * P;
+      ARROW_R.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === '1') px(ax + i * P, y + (3 + j) * P); });
+      ctx!.fillStyle = ON;
+    }
+
     // The bonus: a round blob of dots across 2×2 cells.
     const BONUS = Array.from({ length: 8 }, (_, j) => Array.from({ length: 8 }, (_, i) =>
       Math.hypot(i - 3.5, j - 3.5) < 3.9 && (i + j) % 2 === 0 ? '1' : '0').join(''));
@@ -344,8 +353,9 @@
       ctx!.fillStyle = ON;
       const x1 = bx - 2 * P, y1 = by - 2 * P, x2 = bx + COLS * 4 * P + P, y2 = by + ROWS * 4 * P + P;
       // Score: six thin digits, top left.
-      // During the gate it tracks progress (0/5); otherwise the usual six-digit score.
+      // During the gate it tracks progress (0/3); otherwise the usual six-digit score.
       digits(gated() ? `${Math.min(score, GOAL)}/${GOAL}` : String(score).padStart(6, '0'), x1, P * 3 + m);
+      if (gated()) skipKey();
       // Thin dotted wall.
       for (let x = x1; x <= x2; x += 2 * P) { px(x, y1); px(x, y2); }
       for (let y = y1; y <= y2; y += 2 * P) { px(x1, y); px(x2, y); }
@@ -450,6 +460,10 @@
       if (state !== 'play' && state !== 'in') start();
     });
     skip?.addEventListener('click', () => enter());
+    skip?.addEventListener('pointerenter', () => { skipHot = true; });
+    skip?.addEventListener('pointerleave', () => { skipHot = false; });
+    skip?.addEventListener('focus', () => { skipHot = true; });
+    skip?.addEventListener('blur', () => { skipHot = false; });
     let tx = 0, ty = 0, tracking = false;
     box.addEventListener('touchstart', (e) => { tracking = true; tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
     box.addEventListener('touchmove', (e) => {

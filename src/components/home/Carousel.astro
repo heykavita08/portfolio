@@ -1,0 +1,144 @@
+---
+// A swipe carousel like an Instagram post: one card at a time, a counter at the top right, dots under it,
+// arrows on hover (wide screens). Each child of the default slot is one slide.
+// Cards come in a few shapes (16:9, 16:10, ~10:7), so every slide is the same 16:9-ish frame (1.75:1) (plus room for
+// the caption) and each card is fitted inside it, centred: nothing jumps as you swipe.
+interface Props { label: string }
+const { label } = Astro.props;
+---
+<div class="car" data-carousel role="region" aria-roledescription="carousel" aria-label={label}>
+  <div class="car-track" tabindex="0">
+    <slot />
+  </div>
+  <span class="car-count" aria-hidden="true"><span data-car-i>1</span>/<span data-car-n></span></span>
+  <button class="car-btn prev" type="button" aria-label="Previous" data-car-prev>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+  </button>
+  <button class="car-btn next" type="button" aria-label="Next" data-car-next>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+  </button>
+  <div class="car-dots" aria-hidden="true"></div>
+</div>
+
+<style>
+  .car { --cap: 52px; --fr: 1.75; position: relative; container: car / inline-size; }
+  .car-track {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: 16px;
+  }
+  .car-track::-webkit-scrollbar { display: none; }
+  .car-track:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+  /* One slide = the media frame + the caption row. */
+  .car-track > :global(*) {
+    flex: 0 0 100%;
+    height: calc(100cqw / var(--fr) + var(--cap));
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    container-type: size;
+  }
+  /* Fit each card (media + caption) inside its slide. */
+  .car-track > :global(* > .card) { width: min(100cqw, (100cqh - var(--cap)) * var(--mratio)); }
+  .car-track > :global(* > .card .card-media) { width: 100%; }
+
+  .car-count {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 8;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(30, 43, 58, 0.55);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+  }
+  .car-btn {
+    position: absolute;
+    top: calc((100cqw / var(--fr)) / 2 - 18px);
+    z-index: 8;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.86);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 1px 4px rgba(30, 43, 58, 0.16);
+    color: var(--ink);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s var(--ease-out, ease);
+  }
+  .car-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .prev { left: 12px; }
+  .next { right: 12px; }
+  .car-btn[disabled] { visibility: hidden; }
+  .car-btn:hover { transform: scale(1.06); }
+  @media (hover: hover) {
+    .car:hover .car-btn, .car:focus-within .car-btn { opacity: 1; }
+  }
+  .car-btn:focus-visible { opacity: 1; outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .car-dots { display: flex; justify-content: center; gap: 5px; margin-top: 14px; }
+  .car-dots :global(i) {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(50, 64, 79, 0.22);
+    transition: background 0.25s ease, transform 0.25s ease;
+  }
+  .car-dots :global(i.on) { background: var(--ink); transform: scale(1.15); }
+</style>
+
+<script>
+  for (const car of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
+    const track = car.querySelector<HTMLElement>('.car-track')!;
+    const slides = [...track.children] as HTMLElement[];
+    const dots = car.querySelector<HTMLElement>('.car-dots')!;
+    const iEl = car.querySelector<HTMLElement>('[data-car-i]')!;
+    car.querySelector<HTMLElement>('[data-car-n]')!.textContent = String(slides.length);
+    dots.innerHTML = slides.map(() => '<i></i>').join('');
+    const dotEls = [...dots.children];
+    const prev = car.querySelector<HTMLButtonElement>('[data-car-prev]')!;
+    const next = car.querySelector<HTMLButtonElement>('[data-car-next]')!;
+    slides.forEach((s, i) => {
+      s.setAttribute('role', 'group');
+      s.setAttribute('aria-roledescription', 'slide');
+      s.setAttribute('aria-label', `${i + 1} of ${slides.length}`);
+    });
+    let cur = -1;
+    const sync = () => {
+      const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      if (i === cur) return;
+      cur = i;
+      iEl.textContent = String(i + 1);
+      dotEls.forEach((d, k) => d.classList.toggle('on', k === i));
+      prev.disabled = i <= 0;
+      next.disabled = i >= slides.length - 1;
+    };
+    const go = (d: number) => track.scrollTo({ left: (cur + d) * track.clientWidth, behavior: 'smooth' });
+    prev.addEventListener('click', () => go(-1));
+    next.addEventListener('click', () => go(1));
+    track.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    track.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
+    window.addEventListener('resize', () => { cur = -1; sync(); });
+    sync();
+  }
+</script>
