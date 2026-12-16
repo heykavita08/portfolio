@@ -1,0 +1,296 @@
+---
+// "Detailed case studies" as a stack: each case study is a full panel that sticks under the nav, and the
+// next one slides up over it while the one behind shrinks a little and greys out (after Kavita's reference,
+// annnimate-section-stack.mp4). Each panel: the project, a two-line title, a short summary, three facts,
+// and a link into the case study, beside its looping card video.
+// Phones and reduced motion: plain panels one after another, no sticking.
+import { Image } from 'astro:assets';
+import VideoSlot from '../case-study/VideoSlot.astro';
+import whirlpoolLogo from '../../assets/home/cards/whirlpool-logo.png';
+import caseCooktop from '../../assets/home/cards/case-cooktop.png';
+import casePeakpause from '../../assets/home/cards/case-peakpause.png';
+import caseJb from '../../assets/home/cards/case-jb.png';
+
+const AI_TAG = 'Designed & prototyped with AI';
+
+const cases = [
+  {
+    href: '/work/cooktop', meta: 'Whirlpool i3000 • Shipped 2025',
+    title: ['Two markets,', 'one cooktop app'],
+    summary: 'A cooking app for an induction cooktop, sold under four brands. I led UX for North America and later consulted on the European version: the flows, how recipes are built, the words in the app, and the spec engineers built from.',
+    facts: [
+      { label: 'Role', value: 'Lead designer, NAR' },
+      { label: 'Timeline', value: '13 months' },
+      { label: 'Result', value: '620,000+ installs' },
+    ],
+    alt: 'Whirlpool logo over the cooktop app', poster: caseCooktop, w: 888, h: 547,
+    video: '/videos/home/cooktop.mp4', rect: { x: 114.5, y: -178.74, w: 659, h: 978.468 }, rotate: 90,
+    clip: { x: 1, y: 1, w: 886, h: 545 }, logo: true,
+  },
+  {
+    href: '/work/peakpause', meta: 'PeakPause • Shipped 2025',
+    title: ['Health records', 'people actually keep'],
+    summary: 'A health records app for the person who manages everyone’s health. Non Zero’s first medtech product, started from a question instead of a brief: could a design studio build something meaningful in healthcare?',
+    facts: [
+      { label: 'Role', value: 'Lead designer' },
+      { label: 'Timeline', value: 'Mar – Dec 2025' },
+      { label: 'Team', value: '3 designers' },
+    ],
+    alt: 'PeakPause app: your timeline and health summary', poster: casePeakpause, w: 888, h: 499.5,
+    video: '/videos/home/peakpause.mp4', rect: { x: 350.66, y: 54.24, w: 186.682, h: 391.023, r: 35.318 },
+  },
+  {
+    href: '/work/jb-air', meta: 'JB Air • Shipped 2026', ai: true,
+    title: ['One design language,', 'screen to site'],
+    summary: 'A connected air purifier from a brand nobody had heard of yet. I led design on the screen on the device and on the website that had to sell it to strangers.',
+    facts: [
+      { label: 'Role', value: 'Design lead' },
+      { label: 'Result', value: 'Early batches sold out' },
+      { label: 'Rating', value: '4.97/5 from 150 buyers' },
+    ],
+    alt: 'The JB Air purifier in a living room', poster: caseJb, w: 888, h: 555,
+    video: '/videos/home/jb.mp4', rect: { x: -8, y: -43.6, w: 904, h: 603 }, clip: { x: 1, y: 1, w: 886, h: 553 },
+  },
+];
+---
+<div class="stack" data-case-stack>
+  {cases.map((c, i) => (
+    <article class="panel" style={`--i:${i}`}>
+      <div class="copy">
+        <p class="meta">{c.meta}</p>
+        <h3 class="title"><span>{c.title[0]}</span><span class="title-2">{c.title[1]}</span></h3>
+        <p class="summary">{c.summary}</p>
+        <dl class="facts">
+          {c.facts.map((f) => (
+            <div class="fact"><dt>{f.label}</dt><dd>{f.value}</dd></div>
+          ))}
+        </dl>
+        <a class="more" href={c.href}>
+          Read the case study
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </a>
+      </div>
+      <a class="media" href={c.href} tabindex="-1" aria-hidden="true">
+        <VideoSlot class="media-slot" poster={c.poster} alt={c.alt} src={c.video} width={c.w} height={c.h} rect={c.rect} clip={c.clip} rotate={c.rotate}>
+          {c.logo && (
+            <span class="ov-logo" style="--x:208;--y:169.25;--w:472.843;--h:161.762">
+              <Image src={whirlpoolLogo} alt="" width={473} densities={[1, 2]} format="webp" quality={90} loading="lazy" />
+            </span>
+          )}
+          {c.ai && <span class="ai-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12.9 7.2 16.8 11.1 24 12C16.8 12.9 12.9 16.8 12 24C11.1 16.8 7.2 12.9 0 12C7.2 11.1 11.1 7.2 12 0Z" /></svg>{AI_TAG}</span>}
+        </VideoSlot>
+      </a>
+    </article>
+  ))}
+</div>
+
+<style>
+  .stack {
+    --top: 76px;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+  .panel {
+    --p: 0;
+    position: sticky;
+    top: var(--top);
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px;
+    align-items: stretch;
+    min-height: clamp(560px, calc(100svh - var(--top) - 16px), 820px);
+    padding: 44px 44px 44px 48px;
+    border-radius: 24px;
+    /* White glass, like the arsenal cards: mostly opaque so the panel behind only shows as a soft blur. */
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(240, 243, 248, 0.86));
+    -webkit-backdrop-filter: blur(24px) saturate(1.2);
+    backdrop-filter: blur(24px) saturate(1.2);
+    box-shadow: inset 0 0 0 1px rgba(50, 64, 79, 0.09), inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+    color: var(--fg);
+    transform-origin: 50% 0;
+    transform: scale(calc(1 - var(--p) * 0.05));
+    will-change: transform;
+  }
+  /* A soft line of shade where a panel meets the one behind, so the stack reads without lifting the cards. */
+  .panel + .panel { box-shadow: inset 0 0 0 1px rgba(50, 64, 79, 0.09), inset 0 0 0 2px rgba(255, 255, 255, 0.9), 0 -10px 30px -12px rgba(30, 43, 58, 0.12); }
+  /* Greys out a little as the next panel covers it. */
+  .panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #dfe4ea;
+    opacity: calc(var(--p) * 0.6);
+    pointer-events: none;
+    z-index: 10;
+  }
+  .panel { --fg: var(--ink); --fg-2: var(--muted); --rule: rgba(50, 64, 79, 0.12); }
+
+  .copy { display: flex; flex-direction: column; min-width: 0; }
+  .meta {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    color: var(--fg-2);
+  }
+  .title {
+    display: flex;
+    flex-direction: column;
+    margin-top: 18px;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 44px;
+    line-height: 46px;
+    letter-spacing: -1.6px;
+    text-wrap: balance;
+  }
+  .title-2 { color: var(--fg-2); }
+  .summary {
+    max-width: 420px;
+    margin-top: 20px;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--fg);
+    opacity: 0.82;
+    text-wrap: pretty;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: auto 0 0;
+    padding-top: 32px;
+  }
+  .fact { padding-top: 12px; border-top: 1px solid var(--rule); }
+  .fact dt {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    text-transform: uppercase;
+    color: var(--fg-2);
+  }
+  .fact dd { margin: 6px 0 0; font-size: 15px; line-height: 20px; text-wrap: balance; }
+  .more {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 28px;
+    padding: 12px 18px 12px 20px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 15px;
+    line-height: 20px;
+    text-decoration: none;
+    transition: transform 0.25s var(--ease-out, ease);
+  }
+  .more svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s var(--ease-out, ease); }
+  .more:hover svg { transform: translateX(3px); }
+  .more:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+
+  .media { display: flex; align-items: center; min-width: 0; }
+  .media :global(.media-slot) { width: 100%; }
+  /* 16:9 like the old cards: the Whirlpool logo overlay was placed for this crop of the poster. */
+  .media :global(.vmedia) { aspect-ratio: 16 / 9; border-radius: 12px; isolation: isolate; }
+
+  .ov-logo {
+    position: absolute;
+    left: calc(var(--x) * var(--k));
+    top: calc(var(--y) * var(--k));
+    width: calc(var(--w) * var(--k));
+    height: calc(var(--h) * var(--k));
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .ov-logo :global(img) { position: absolute; left: 0; top: -98.37%; width: 100%; height: 292.31%; max-width: none; }
+  .ai-tag {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px 5px 8px;
+    border-radius: 999px;
+    background: rgba(250, 252, 253, 0.92);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #1e2b3a;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .ai-tag svg { flex: none; width: 9px; height: 9px; fill: currentColor; }
+
+  @media (max-width: 1199px) {
+    .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; padding: 36px; }
+    .title { font-size: 38px; line-height: 40px; }
+  }
+  /* Tablet and phone: one column, panels one after another without sticking. */
+  @media (max-width: 959px) {
+    .stack { gap: 20px; }
+    .panel {
+      position: relative;
+      top: auto;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      min-height: 0;
+      padding: 28px 24px 24px;
+      transform: none;
+    }
+    .panel::after { display: none; }
+    .media { order: -1; }
+    .facts { margin-top: 0; padding-top: 28px; }
+  }
+  @media (max-width: 600px) {
+    .panel { padding: 16px 16px 24px; border-radius: 16px; gap: 22px; }
+    .copy { padding: 0 4px; }
+    .title { font-size: 30px; line-height: 32px; letter-spacing: -1px; margin-top: 14px; }
+    .summary { font-size: 15px; line-height: 22px; }
+    .facts { grid-template-columns: 1fr 1fr; row-gap: 14px; }
+    .more { margin-top: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel { transform: none; }
+    .panel::after { display: none; }
+  }
+</style>
+
+<script>
+  // Each panel's --p goes 0 → 1 as the next panel travels from the bottom of the screen to where
+  // panels stick, so the one behind shrinks and greys under it.
+  const stack = document.querySelector<HTMLElement>('[data-case-stack]');
+  const sticky = window.matchMedia('(min-width: 960px) and (prefers-reduced-motion: no-preference)');
+  if (stack) {
+    const panels = [...stack.querySelectorAll<HTMLElement>('.panel')];
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const on = sticky.matches;
+      const top = parseFloat(getComputedStyle(stack).getPropertyValue('--top')) || 76;
+      const h = window.innerHeight;
+      panels.forEach((panel, i) => {
+        const next = panels[i + 1];
+        let p = 0;
+        if (on && next) {
+          const y = next.getBoundingClientRect().top;
+          p = Math.min(1, Math.max(0, (h - y) / (h - top)));
+        }
+        panel.style.setProperty('--p', p.toFixed(3));
+      });
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    sticky.addEventListener('change', queue);
+    update();
+  }
+</script>

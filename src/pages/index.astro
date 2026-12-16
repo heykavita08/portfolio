@@ -6,6 +6,7 @@
 // Kavita's projects, matched to each visual; titles from her Figma update, meta lines from her timeline.
 import Base from '../layouts/Base.astro';
 import WorkCard from '../components/home/WorkCard.astro';
+import CaseStack from '../components/home/CaseStack.astro';
 import DeckDialog from '../components/home/DeckDialog.astro';
 import SnakeHero from '../components/home/SnakeHero.astro';
 import TiltMark from '../components/home/TiltMark.astro';
@@ -15,13 +16,9 @@ import { GOBBLECUBE_TOOLS, GOOGLE_MAPS_TOOLS, IDENTITY_LABS_TOOLS, JB_AIR_TOOLS,
 import Footer from '../components/Footer.astro';
 import { Image } from 'astro:assets';
 
-import whirlpoolLogo from '../assets/home/cards/whirlpool-logo.png';
 import pinMask from '../assets/home/cards/pin-mask.png';
-import caseCooktop from '../assets/home/cards/case-cooktop.png';
 import caseGobblecube from '../assets/home/cards/case-gobblecube.png';
 import caseVeyra from '../assets/home/cards/case-veyra.png';
-import casePeakpause from '../assets/home/cards/case-peakpause.png';
-import caseJb from '../assets/home/cards/case-jb.png';
 import l1 from '../assets/home/cards/more-l1.png';
 import l2 from '../assets/home/cards/more-l2.png';
 import l3 from '../assets/home/cards/more-l3.png';
@@ -128,31 +125,10 @@ const timeline = [
       </ol>
     </section>
 
-    <!-- Detailed case studies (633:9050 + 633:9054): the three written ones, in a row. -->
+    <!-- Detailed case studies: the three written ones as a stack of panels (CaseStack). -->
     <section class="block" id="work" aria-labelledby="h-case">
       <h2 class="h-sec h-case" id="h-case" data-split>Detailed case studies</h2>
-      <div class="trio" data-stagger>
-        <WorkCard
-          title="Two markets, one cooktop app" meta="Whirlpool i3000 • Shipped 2025" href="/work/cooktop"
-          alt="Whirlpool logo over the cooktop app" poster={caseCooktop} w={888} h={547}
-          video="/videos/home/cooktop.mp4" rect={{ x: 114.5, y: -178.74, w: 659, h: 978.468 }} rotate={90}
-          clip={{ x: 1, y: 1, w: 886, h: 545 }}
-        >
-          <span slot="overlay" class="ov ov-logo" style="--x:208;--y:169.25;--w:472.843;--h:161.762">
-            <Image src={whirlpoolLogo} alt="" width={473} densities={[1, 2]} format="webp" quality={90} loading="lazy" />
-          </span>
-        </WorkCard>
-        <WorkCard
-          title="Health records people actually keep" meta="PeakPause • Shipped 2025" href="/work/peakpause"
-          alt="PeakPause app: your timeline and health summary" poster={casePeakpause} w={888} h={499.5}
-          video="/videos/home/peakpause.mp4" rect={{ x: 350.66, y: 54.24, w: 186.682, h: 391.023, r: 35.318 }}
-        />
-        <WorkCard
-          title="One design language, screen to site" meta="JB Air • Shipped 2026" href="/work/jb-air" ai tools={JB_AIR_TOOLS}
-          alt="The JB Air purifier in a living room" poster={caseJb} w={888} h={555}
-          video="/videos/home/jb.mp4" rect={{ x: -8, y: -43.6, w: 904, h: 603 }} clip={{ x: 1, y: 1, w: 886, h: 553 }}
-        />
-      </div>
+      <CaseStack />
     </section>
 
     <!-- Ongoing projects, two to a row. -->
@@ -426,9 +402,6 @@ const timeline = [
   .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-items: start; }
   .col { display: flex; flex-direction: column; min-width: 0; }
   .now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
-  .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
-  /* One shape for all three, so the row and its captions line up (media is laid out from its centre). */
-  .trio :global(.vmedia) { aspect-ratio: 16 / 9; }
   .grid-more .col { gap: 24px; }
 
   /* Whirlpool logo over the cooktop video: Figma crop of a square image */
@@ -544,7 +517,6 @@ const timeline = [
   @media (max-width: 959px) {
     .home { padding: 16px 24px 0; }
     .h-case { padding: 16px 0 32px; }
-    .trio { grid-template-columns: 1fr; gap: 40px; }
     .h-more { padding: 72px 0 24px; }
     .arsenal { padding-bottom: 120px; }
   }
